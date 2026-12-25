@@ -288,7 +288,7 @@
                     <div class="px-kpis">
                         <twig:Px:Kpi label="Montant net social" value="{{ totals.netSocial|amount }}" note="à déclarer pour les prestations"/>
                         <twig:Px:Kpi label="Net à payer avant impôt" value="{{ totals.netBeforeTax|amount }}" note="net imposable {{ totals.netTaxable|amount }}"/>
-                        <twig:Px:Kpi label="Impôt prélevé à la source" value="{{ totals.withholdingTax|amount }}" note="{{ totals.withholdingRate|percent }} du net imposable{{ totals.neutralRate ? ', taux neutre' : '' }}"/>
+                        <twig:Px:Kpi label="Impôt prélevé à la source" value="{{ totals.withholdingTax|amount }}" note="{{ totals.withholdingRate|percent }} {{ totals.withholdingAllowance ? 'de ' ~ totals.withholdingBase|amount ~ ', net imposable moins l’abattement des contrats courts' : 'du net imposable' }}{{ totals.neutralRate ? ', taux neutre' : '' }}"/>
                         <twig:Px:Kpi label="Net à payer" value="{{ totals.netPay|amount }}" note="coût employeur {{ totals.employerCost|amount }}"/>
                     </div>
                 {% endif %}

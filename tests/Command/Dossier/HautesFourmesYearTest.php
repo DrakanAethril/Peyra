@@ -307,7 +307,7 @@ final class HautesFourmesYearTest extends KernelTestCase
         ], $gross);
         self::assertSame([
             '2025-12' => 1_883_533, '2026-01' => 2_033_444, '2026-02' => 1_864_962, '2026-03' => 1_871_506, '2026-04' => 1_863_786, '2026-05' => 1_868_549, '2026-06' => 2_052_500,
-            '2026-07' => 2_280_767, '2026-08' => 2_316_180, '2026-09' => 2_015_065, '2026-10' => 1_889_300, '2026-11' => 1_918_559, '2026-12' => 2_419_478,
+            '2026-07' => 2_281_606, '2026-08' => 2_321_999, '2026-09' => 2_015_065, '2026-10' => 1_889_300, '2026-11' => 1_918_559, '2026-12' => 2_419_478,
         ], $net);
         // Two weeks in January, one in November and the rest: thirty working days; the apprentice at school during the closures.
         $all = array_fill_keys(['H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08', 'H09', 'H10', 'H11', 'H12', 'H13', 'H14'], 30.0);
@@ -324,7 +324,8 @@ final class HautesFourmesYearTest extends KernelTestCase
      * Payslips the case's own script gives to the cent, which reads neither the engine nor its results: gross, employee and employer
      * contributions, net social, net taxable, tax, net paid, employer's cost. H12's August: 39 hours, meals, a public holiday; H05: the
      * apprentice under 18, then his second year; H06, the month after his sick leave; H14's December: a prorated month, forty-one days of leave,
-     * the ceilings of the year (45 992,90, above his 30 344,16), 2 950,68 of allowance free of contributions.
+     * the ceilings of the year (45 992,90, above his 30 344,16), 2 950,68 of allowance free of contributions. H13, two months to the day with
+     * no rate sent (step 14.1): 1 678,64 - 766 and 2 006,55 - 766 are both under the first bracket of the neutral grid, no tax.
      */
     private function checkTheRecalculatedPayslips(): void
     {
@@ -338,7 +339,7 @@ final class HautesFourmesYearTest extends KernelTestCase
             ['H08', '2026-12-01', ['2402.83', '506.98', '426.75', '1895.85', '1739.07', '33.04', '1669.65', '2829.58']],
             ['H12', '2026-08-01', ['2404.64', '497.57', '359.20', '1907.07', '1669.87', '8.35', '1716.02', '2763.84']],
             ['H12', '2026-09-01', ['3259.26', '690.59', '1156.50', '2568.67', '2445.29', '129.60', '2247.67', '4415.76']],
-            ['H13', '2026-07-01', ['2058.42', '438.69', '297.04', '1619.73', '1678.64', '8.39', '1419.94', '2355.46']],
+            ['H13', '2026-07-01', ['2058.42', '438.69', '297.04', '1619.73', '1678.64', '0.00', '1428.33', '2355.46']],
             ['H14', '2026-12-01', ['4847.54', '1044.63', '3343.80', '3802.91', '3852.67', '34.67', '6622.34', '8191.34']],
         ];
         // Step 9D.R1: recalculated by `tests/Service/Payroll/Engine/reference/revue_conventions.py`, section IDCC 1979 (its 162 payslips agree, the net taxable to a cent).
@@ -354,7 +355,7 @@ final class HautesFourmesYearTest extends KernelTestCase
             ['H12', '2026-07-01', ['2382.28', '496.31', '362.46', '1885.97', '1676.98', '8.38', '1686.19', '2744.74']],
             ['H14', '2026-07-01', ['2447.43', '502.81', '374.04', '1944.62', '1676.97', '15.09', '1738.13', '2821.47']],
             ['H06', '2026-09-01', ['1137.86', '253.67', '266.43', '884.19', '824.94', '29.70', '810.99', '1404.29']],
-            ['H13', '2026-08-01', ['2460.53', '524.39', '645.19', '1936.14', '2006.55', '58.19', '1695.25', '3105.72']],
+            ['H13', '2026-08-01', ['2460.53', '524.39', '645.19', '1936.14', '2006.55', '0.00', '1753.44', '3105.72']],
             ['H08', '2026-11-01', ['2348.97', '496.39', '378.28', '1852.58', '1701.57', '32.33', '1689.75', '2727.25']],
             ['H11', '2026-11-01', ['1755.02', '399.26', '270.50', '1355.76', '1429.65', '0.00', '1225.26', '2025.52']],
             ['H11', '2026-12-01', ['1819.46', '412.98', '331.15', '1406.48', '1482.21', '0.00', '1213.32', '2150.61']],

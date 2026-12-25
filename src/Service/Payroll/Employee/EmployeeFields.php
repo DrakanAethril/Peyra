@@ -46,6 +46,8 @@ final readonly class EmployeeFields
         public ?int $seasonMonthsBefore = null,
         /** The days a year of a forfait in days; null: a contract in hours. */
         public ?int $forfaitDays = null,
+        /** The first term, or the minimum period, of a fixed-term contract when it is not its end (Employee::$contractInitialTerm). */
+        public ?\DateTimeImmutable $contractInitialTerm = null,
     ) {
     }
 }

@@ -33,7 +33,8 @@ use Brick\Math\RoundingMode;
  *   taxable loses what is exempt this month.
  * - **An indemnity of rupture** (step 4.8a, PayslipSeverance): the net taxable counts its part subject to income
  *   tax, less the CSG deductible on that part, instead of what of it the gross pay holds.
- * - **Prélèvement à la source**: the net taxable times the rate the tax office sent, or the neutral
+ * - **Prélèvement à la source**: the net taxable, less a short contract's allowance (step 14.1, ShortContractAllowance), times
+ *   the rate the tax office sent, or the neutral
  *   rate of the grid (WithholdingTax), rounded half up to the cent.
  * - **Net à payer avant impôt**: the gross pay less the employee contributions, plus the items not
  *   subject, less the deductions other than the tax; **net payé**: that less the tax.
@@ -163,6 +164,7 @@ final class PayslipNet
             $gross->plus($employer),
             $explanations,
             $apprentice['amount'] ?? null,
+            null === $tax ? null : self::allowance($input, $netTaxable),
         ), 'yearToDate' => $yearToDate];
     }
 
@@ -373,29 +375,58 @@ final class PayslipNet
         }
         $percent = PayslipUnit::Percent;
         $sent = $input->employee->withholdingRate;
+        $allowance = self::allowance($input, $netTaxable);
+        $taxed = $netTaxable->minus($allowance ?? Money::zero());
         $source = null;
         if (null !== $sent) {
             $rate = $sent;
             $origin = 'Taux transmis par l’administration fiscale, sur la fiche du salarié : '.$percent->format($rate).'.';
         } else {
-            $neutral = WithholdingTax::neutralRate($input->regulatory, $netTaxable);
+            $neutral = WithholdingTax::neutralRate($input->regulatory, $taxed);
             $rate = $neutral['rate'];
             $source = PayslipSource::of($input->regulatory, WithholdingTax::GRID_KEY, null);
-            $origin = \sprintf('Taux neutre (aucun taux transmis) : %s pour un net imposable %s, grille mensuelle en vigueur au %s.', $percent->format($rate), null === $neutral['to']
+            $origin = \sprintf('Taux neutre (aucun taux transmis) : %s pour %s %s, grille mensuelle en vigueur au %s.', $percent->format($rate), null === $allowance ? 'un net imposable' : 'une base', null === $neutral['to']
                 ? 'à partir de '.PayslipUnit::Euros->format($neutral['from'])
                 : \sprintf('de %s à moins de %s', PayslipUnit::Euros->format($neutral['from']), PayslipUnit::Euros->format($neutral['to'])), FrenchFormat::date($input->regulatory->day));
             if (!PayslipMonth::of($input)->isComplete()) {
                 $origin .= ' Le mois est incomplet (entrée ou sortie) : la grille mensuelle s’applique telle quelle, sans proratisation.';
             }
         }
-        $base = $netTaxable->toDecimal();
-        $amount = $netTaxable->isPositive() ? Money::euros($percent->times($base, $rate)) : Money::zero();
+        $base = $taxed->toDecimal();
+        $amount = $taxed->isPositive() ? Money::euros($percent->times($base, $rate)) : Money::zero();
 
         return new PayslipRow($spec->code, $spec->label, $spec->kind, $base, PayslipUnit::Euros, $rate, $percent, $amount->negated(), new PayslipExplanation(
             \sprintf('%s × %s = %s, retenu sur le net', PayslipUnit::Euros->format($base), $percent->format($rate), FrenchFormat::amountInEuros($amount)),
-            'Net imposable du mois : '.FrenchFormat::amountInEuros($netTaxable).'.',
+            'Net imposable du mois : '.FrenchFormat::amountInEuros($netTaxable).(null === $allowance ? '.' : \sprintf(', moins l’abattement des contrats courts, %s : %s.', FrenchFormat::amountInEuros($allowance), FrenchFormat::amountInEuros($taxed))),
             $origin,
             $source,
+            self::allowanceNotes($input, $netTaxable),
         ));
+    }
+
+    /** A short contract's allowance on the base of the withholding tax this month (step 14.1), null for none. */
+    private static function allowance(PayslipInput $input, Money $netTaxable): ?Money
+    {
+        return null === $input->employee->withholdingRate && $netTaxable->isPositive() && ShortContractAllowance::covers($input->employee, $input->regulatory->day)
+            ? ShortContractAllowance::on($input->regulatory, $netTaxable) : null;
+    }
+
+    /** @return list<string> why the allowance is taken off, or is not, on the payslip of a short contract without a rate sent */
+    private static function allowanceNotes(PayslipInput $input, Money $netTaxable): array
+    {
+        $term = ShortContractAllowance::shortTerm($input->employee);
+        if (null !== $input->employee->withholdingRate || null === $term || null === $input->employee->hiredOn || !$netTaxable->isPositive()) {
+            return [];
+        }
+        $rule = 'Abattement des contrats courts : sans taux transmis, un CDD de deux mois au plus retire un demi-SMIC net imposable de la base de l’impôt, avant de lire la grille';
+        if (!ShortContractAllowance::covers($input->employee, $input->regulatory->day)) {
+            return [\sprintf('%s, pour ses deux premiers mois seulement. Ce mois va au-delà du %s : rien n’est retiré.', $rule, FrenchFormat::date(ShortContractAllowance::twoMonthsEnd($input->employee->hiredOn)))];
+        }
+        if (!$input->regulatory->has(ShortContractAllowance::KEY)) {
+            return [$rule.'. Les valeurs réglementaires que lit ce dossier ne connaissent pas cette règle : elle n’est pas appliquée ici.'];
+        }
+        $value = $input->regulatory->value(ShortContractAllowance::KEY);
+
+        return [\sprintf('%s (article 204 H du code général des impôts ; BOI-IR-PAS-20-20-30-10, § 230 à 290). Montant en vigueur depuis le %s : %s. Terme du contrat : %s. Le net imposable du bulletin ne change pas.', $rule, FrenchFormat::date($value->getEffectiveFrom()), FrenchFormat::amountInEuros($input->regulatory->money(ShortContractAllowance::KEY)), FrenchFormat::date($term))];
     }
 }

@@ -1578,6 +1578,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   rubrique, read off the frozen payslips by `PayslipSnapshot::chargedBases()`). Net social excludes
   the employer's health and provident shares (R844-1 II, since 2024); net taxable adds the employer's
   **health** share only. A gross rubrique `benefit_in_kind` is taken back off the net by 4000.
+  **A fixed-term contract of two months at most, date to date, with no rate sent** has the dated half-SMIC allowance taken off the
+  tax's base, its first two months only (`ShortContractAllowance`, step 14.1; `PayslipTotals::withholdingBase()` is what the tax is read
+  on, `netTaxable` stays whole). `Employee::$contractInitialTerm` (« Terme initial ») is for a renewed contract or an imprecise term.
   Reference payslips: `tests/Service/Payroll/Engine/reference/bulletins_4_3c.py`, a decimal script
   that never reads the repository - extend it, never copy an expected amount from the engine. Under an agreement:
   `reference/revue_conventions.py` (section 3222, step 9A.16, its own values with their address), checked by
@@ -2153,7 +2156,9 @@ Reach for these rather than re-implement them; each has its test.
   A copy inherits it (`takeContentOf()`). So a decree late in a year reaches the new dossiers without
   touching a company whose missions and answer keys are written. **`RegulatoryReader::at()` alone is for a
   reading no dossier holds** (the connector's references, a construction from nothing); `tests/Architecture/RegulatoryDoorTest`
-  names the only classes that may call it.
+  names the only classes that may call it. A **rule** Peyra learns after the noted day has its key in
+  `DossierRegulatory::LEARNT` (step 14.1): that dossier does not read it before the next year, an
+  administrator's amount included, and the engine must hold without it.
 - **The millésime files** `config/regulatory/<année>.yaml` follow the prepared data's schema (plan,
   `donnees/reglementaire/LISEZ-MOI.md`); `RegulatoryFile` checks a file whole and names every fault.
   The social values of 2025 and 2026 are in (step 4.1, from the prepared data); the fiscal ones

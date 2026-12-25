@@ -74,6 +74,12 @@ final class SeasonalContractFilingTest extends KernelTestCase
         $gross = array_map(static fn (array $pays): string => array_column($pays, '013', '011')['001'], $this->blocks($file, 'S21.G00.51'));
         self::assertSame(['683.62', '2652.41'], [$gross['H05'], $gross['H12']]);
 
+        // The tax at the neutral rate (step 14.1; cahier technique, S21.G00.50): H12's contract is a month long, H14's three. 002 is the net
+        // taxable, whole; 013 what the rate is applied to, 748,00 less for H12; 009 the tax.
+        $tax = array_map(static fn (array $payments): array => [$payments[0]['002'], $payments[0]['013'], $payments[0]['006'], $payments[0]['007'], $payments[0]['009']], $this->blocks($file, 'S21.G00.50'));
+        self::assertSame(['1953.08', '1205.08', '0.00', '13', '0.00'], $tax['H12']);
+        self::assertSame(['1669.70', '1669.70', '0.50', '13', '8.35'], $tax['H14']);
+
         // The filing kept says it too, and only for a seasonal contract.
         $kept = $sheet->content->toArray();
         self::assertSame(1, substr_count(json_encode($kept, \JSON_THROW_ON_ERROR), '"seasonal":true'));

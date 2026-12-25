@@ -109,7 +109,7 @@
                 <td class="{{ num }}">{{ m.payslip(p.totals.employeeContributions, individual.number, period, pdf) }}</td>
                 <td class="{{ num }}">{{ m.payslip(p.totals.netSocial, individual.number, period, pdf) }}</td>
                 <td class="{{ num }}">{{ m.payslip(p.totals.netTaxable, individual.number, period, pdf) }}</td>
-                <td class="{{ num }}">{{ p.totals.withholdingRate|percent }}{{ p.totals.neutralRate ? ' (neutre)' : '' }}</td>
+                <td class="{{ num }}">{{ p.totals.withholdingRate|percent }}{{ p.totals.neutralRate ? ' (neutre)' : '' }}{{ p.totals.withholdingAllowance ? ', sur ' ~ p.totals.withholdingBase|amount ~ ' après l’abattement des contrats courts' : '' }}</td>
                 <td class="{{ num }}">{{ m.payslip(p.totals.withholdingTax, individual.number, period, pdf) }}</td>
                 <td class="{{ num }}">{{ m.payslip(p.totals.netPay, individual.number, period, pdf) }}</td>
             </tr>

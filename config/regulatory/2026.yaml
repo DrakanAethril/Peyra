@@ -959,6 +959,29 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: Grille « à compter du 1er mai 2026 » (versions BOFIP du 07/04/2026 et du 06/07/2026, identiques pour la métropole).
+  - key: social.withholding_tax.short_contract_allowance
+    label: Prélèvement à la source - abattement des contrats courts au taux neutre
+    value: 748
+    unit: EUR/mois
+    effective_from: 2026-01-01
+    source_url: https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407
+    consulted_on: 2026-12-25
+    verified: true
+    note: >-
+      Moitié du SMIC mensuel net imposable du 1er janvier 2026 (1 495,04 / 2), § IV. CDD dont le terme initial n'excède pas
+      deux mois, de date à date, sans taux transmis, dans la limite des deux premiers mois (BOI-IR-PAS-20-20-30-10, § 230 à
+      290, lu le même jour).
+  - key: social.withholding_tax.short_contract_allowance
+    label: Prélèvement à la source - abattement des contrats courts au taux neutre
+    value: 766
+    unit: EUR/mois
+    effective_from: 2026-06-01
+    source_url: https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260706
+    consulted_on: 2026-12-25
+    verified: true
+    note: >-
+      Moitié du SMIC mensuel net imposable du 1er juin 2026 (1 531,12 / 2), § IV. Version en vigueur le jour de la lecture :
+      aucun montant n'y suit le SMIC du 1er décembre 2026.
 
   # --- Montant net social -----------------------------------------------------------------------
   - key: social.net_social_amount
