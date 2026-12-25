@@ -13,6 +13,32 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.25'
+      date: '2026-12-25'
+      summary: 'Les dossiers modèles des cinq entreprises d’exemple sont remplacés par une version corrigée. Attention : toutes les copies déjà distribuées de ces dossiers sont effacées. L’impôt des contrats courts est maintenant calculé avec son abattement.'
+      entries:
+        - type: modification
+          title: 'Dossiers modèles remplacés, copies effacées'
+          detail: 'Menuiserie Vasseur, Alvéole Ingénierie, Auberge des Hautes-Fourmes, Le Panier des Sucs et Expertise Trois Rivières sont remplacés, avec leurs missions, dans le quart d’heure qui suit la mise à jour. Tout ce qui venait des anciens est effacé : copies des étudiants, distributions, missions, épreuves, modèles dupliqués. Les dossiers créés sans partir d’un de ces modèles sont gardés. Attendez la fin de l’opération pour distribuer de nouveau.'
+        - type: modification
+          title: 'Prélèvement à la source des contrats courts'
+          detail: 'pour un CDD de deux mois au plus dont le taux n’est pas connu, l’impôt est calculé après un abattement (766 € depuis juin 2026). Le bulletin affiche la base et l’abattement, et la DSN déclare cette base.'
+        - type: nouveaute
+          title: 'Terme initial d’un CDD'
+          detail: 'la fiche du salarié le demande quand le contrat a été prolongé ou n’a pas de terme précis. L’export des variables de paie le donne aussi.'
+        - type: fix
+          title: 'Paie de l’Auberge des Hautes-Fourmes'
+          detail: 'les bulletins de juillet et d’août du saisonnier ne retiennent plus d’impôt à tort ; virements, écritures, déclarations, missions et corrigés suivent.'
+        - type: fix
+          title: 'Budgets des cinq entreprises'
+          detail: 'des dettes de l’année précédente étaient payées deux fois, et des amortissements comptés deux fois dans trois budgets. Il manquait aussi une partie de l’activité de l’Auberge et des matières de Vasseur, et des ventes étaient comptées deux fois au Panier. Les écarts du premier trimestre suivent maintenant la comptabilité.'
+        - type: fix
+          title: 'Budget, étape Réalisé'
+          detail: 'les redevances de logiciels et les taxes sur les salaires sont lues ; elles manquaient et créaient de faux écarts.'
+        - type: fix
+          title: 'Dossier supprimé pendant qu’on y travaille'
+          detail: 'la page indique qu’elle est introuvable, au lieu d’afficher une erreur.'
+
     - version: '2026.12.24.3'
       date: '2026-12-24'
       summary: 'Une cinquième entreprise d’exemple arrive : Le Panier des Sucs, une supérette sous la convention du commerce à prédominance alimentaire, avec son année 2026 complète et six missions corrigées.'
