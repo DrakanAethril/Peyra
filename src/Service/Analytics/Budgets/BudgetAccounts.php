@@ -11,8 +11,9 @@ use App\Service\Shared\Money;
  * Where the actual of a line of the forecast income statement is read in the general accounting
  * (lot 5, step 5.3), by the PCG's account numbers - a pure function: sales on 70, purchases of
  * materials on 601, 602 and their rebates 6091, 6092, the change in stocks on 603 and 713,
- * external charges on 604 to 608, their rebates and 61, 62, personnel on 64, depreciation on 681,
- * interest on 66; cash on the bank and cash accounts. A charge is read as its debit balance, a
+ * external charges on 604 to 608, their rebates, 61, 62 and the royalties of 651 (a software paid by
+ * subscription is a running cost the budgets hold there; the losses and shares of 654 to 658 are not),
+ * personnel on 64 with the taxes on the payroll, 631 and 633, depreciation on 681, interest on 66; cash on the bank and cash accounts. A charge is read as its debit balance, a
  * product as its credit balance.
  */
 final class BudgetAccounts
@@ -21,8 +22,8 @@ final class BudgetAccounts
         'sales' => ['70'],
         'purchases' => ['601', '602', '6091', '6092'],
         'stocks' => ['603', '713'],
-        'external' => ['604', '605', '606', '607', '608', '6094', '6095', '6096', '6097', '6098', '61', '62'],
-        'personnel' => ['64'],
+        'external' => ['604', '605', '606', '607', '608', '6094', '6095', '6096', '6097', '6098', '61', '62', '651'],
+        'personnel' => ['631', '633', '64'],
         'depreciation' => ['681'],
         'interest' => ['66'],
     ];

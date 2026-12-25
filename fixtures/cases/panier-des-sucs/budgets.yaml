@@ -3,16 +3,25 @@
 # - The forecast reads the quarterly turnover of 2023 to 2025: 2025 adds up to its net turnover, 2 347 800,00 (exercise_2025.yaml);
 #   its split by quarter (December's feasts, the summer's campers) and the two years before are the scenario's.
 # - The products are what a shop counts: the till receipts at their average basket without VAT, the online orders prepared, the
-#   parcels of the relay point, the delivery notes of the customers on account. Nothing is made for stock: the goods bought
-#   are among the external charges, month by month.
+#   parcels of the relay point, the delivery notes of the customers on account - their goods alone, the relay's commissions
+#   having their own line. Nothing is made for stock: the goods bought are among the external charges, month by month.
 # - Cash: the shoppers pay at once (cards, cash, cheques and vouchers count as cash here), the customers on account the month after:
-#   91 % and 9 %. The tool pays the external charges in their own month, where the suppliers give one: their opening
-#   debt stays, renewed from month to month. VAT is budgeted at one rate, 8,45 %, the average of the sales at 5,5, 10
-#   and 20 %; the cabinets' VAT is then less than the 20 % they bear. The opening balance sheet is the shop's at 01/01/2026
-#   grouped by heading, the stock (93 695,40) among the other assets: no article of the budget has one, and the goods in stock
-#   hardly move over the year; the provision for paid leave stays among the liabilities. The depreciation leaves the cabinets
-#   bought in May out: the investment below adds theirs. External charges, personnel (contributions
-#   included) and the cabinets of May on their loan follow the scenario's monthly targets.
+#   91 % and 9 %. VAT is budgeted at one rate, 8,45 %, the average of the sales at 5,5, 10 and 20 %; the cabinets' VAT is
+#   then less than the 20 % they bear. External charges (the royalties of 651 among them), personnel (contributions included)
+#   and the cabinets of May on their loan follow the scenario's monthly targets; the depreciation is that of the assets of the
+#   opening balance alone (38 799,62): the tool adds the cabinets'. It has no line for the dividends, the instalments of the
+#   income tax nor the business property tax (3 520,00 in December), which the year pays: its closing cash is above the books'.
+# - What is paid, what is renewed. The tool pays the external charges and the personnel in their own month, twelve months of
+#   each, where the suppliers and the social bodies give one: their opening debts (128 567,10 and 26 280,01) stay, renewed from
+#   month to month - paying them in January would make a thirteenth month. Of the opening tax debts, December's VAT (560,00)
+#   and the VAT on the invoices to come (303,52 net) are paid in January, the balance of the income tax (450,00) in May. The
+#   provision for paid leave stays.
+# - The opening balance sheet is the shop's at 01/01/2026 grouped by heading, the stock (93 695,40) among the other assets: no
+#   article of the budget has one, and the goods in stock hardly move over the year.
+# - Variances: the first quarter as the books have it, 565 082,66.
+# - Tracking: no product is followed on an analytic section. The till's receipts are those of the whole shop when the
+#   sections are its departments, and SERVICES holds the online orders and the relay together: a section would show a gap
+#   nobody made.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -43,7 +52,7 @@ budgets:
       - article: V044
         price: '155.00'
         initial: '0'
-        sales: '105 112 118 122 133 128 130 139 125 125 118 149'
+        sales: '105 105 110 114 125 120 124 133 118 118 110 140'
         finals: '0 0 0 0 0 0 0 0 0 0 0 0'
     materials: []
     cash:
@@ -54,7 +63,7 @@ budgets:
       lines:
         receivables: '25438.50'
         payables: '0'
-        liabilities: '27143.53; 0; 0; 0; 450.00'
+        liabilities: '863.52; 0; 0; 0; 450.00'
         external: '142344.05; 150251.60; 161404.09; 163321.51; 167603.18; 161473.41; 173119.66; 166632.85; 159744.29; 173105.24; 164991.93; 195315.11'
         personnel: '27739.42; 27739.41; 29148.40; 28253.07; 27927.50; 32993.73; 28022.51; 30728.05; 28137.19; 28335.73; 28197.19; 62741.53'
         depreciation: '3280.77; 3280.77; 3280.77; 3280.77; 2711.15; 3280.77; 3280.77; 3280.77; 3280.77; 3280.77; 3280.77; 3280.77'
@@ -71,10 +80,11 @@ budgets:
       actuals:
         - { article: V043, quantity: '39620', revenue: '510180.00' }
         - { article: V041, quantity: '796', revenue: '1990.00' }
-        - { article: V044, quantity: '338', revenue: '51791.66' }
+        - { article: V042, quantity: '8007', revenue: '3363.00' }
+        - { article: V044, quantity: '323', revenue: '49549.66' }
       article: V043
       production: '39620'
       elements:
         - { label: Marchandises vendues, kind: direct, std_quantity: '1', std_price: '9.70', actual_quantity: '39620', actual_cost: '383900.00', fixed: '0', normal: '0' }
         - { label: Mise en rayon et caisses (heures), kind: centre, std_quantity: '0.12', std_price: '15.80', actual_quantity: '4890', actual_cost: '76020.00', fixed: '68400.00', normal: '4730' }
-    tracking: { V043: EPICERIE, V041: SERVICES }
+    tracking: {}

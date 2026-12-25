@@ -31,6 +31,7 @@ use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\ChecksTheBudget;
 use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -46,6 +47,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class DemoYearTemplateTest extends KernelTestCase
 {
+    use ChecksTheBudget;
     use FilesDecemberVat;
 
     private Dossier $dossier;
@@ -68,6 +70,10 @@ final class DemoYearTemplateTest extends KernelTestCase
 
         self::getContainer()->get(DossierContext::class)->within($this->dossier, function (): void {
             self::assertSame([], self::getContainer()->get(EntryRepository::class)->findDrafts(), 'Tout est validé au 31/12.');
+
+            // The budget of the two product lines. By hand: 254 490,00 of sales less 50 373,74 of materials bought, 7 569,02 taken from
+            // the stocks, 40 000,00, 117 600,00, 10 650,00 (12 x 700,00 and 9 x 250,00) and 516,00 = 27 781,24, less 25 % of tax.
+            $this->assertTheBudget(['sales' => 25_449_000, 'net' => 2_083_593, 'payables' => 1_162_174, 'liabilities' => 4_142_879, 'depreciation' => 1_065_000, 'closingCash' => 12_073_970, 'lowestCash' => 6_793_644], 756_902);
 
             // The Crédit Coopératif of mock-up 2.
             self::assertSame(1_248_050, $this->balance('512100', '2026-10-31'));
