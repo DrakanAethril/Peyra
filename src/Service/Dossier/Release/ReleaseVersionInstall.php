@@ -16,9 +16,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * a production that has a former one, once each: FormerVersionDeletion, which the entrypoint runs next, then deletes the
  * former one with what was made from it (step 9D.P: a delivered template is replaced, never kept beside the new one). A
  * production already past 2026.12.23.5 has them; one restored from before still needs them here, or its missions would be
- * installed on the former templates. A template deleted from the library since is not brought back. Alvéole Ingénierie is
- * not here: its templates are the same since production installed them; nor Auberge des Hautes-Fourmes and Le Panier
- * des Sucs, which have no former one.
+ * installed on the former templates. A template deleted from the library since is not brought back.
+ *
+ * replacing() is the same work for the companies whose templates a later release replaces (step 14.3, TemplateReplacement),
+ * each version under a task of its own.
  *
  * One `ReleaseTask` per template: done, a present version somebody deleted since is not brought back either.
  */
@@ -26,10 +27,16 @@ final readonly class ReleaseVersionInstall
 {
     public const string TASK_PREFIX = 'corrected-version-';
 
+    /** Before the delivery key, version included: a later version is another task. */
+    public const string REPLACEMENT_PREFIX = 'replaced-version-';
+
     /** How the report ends of a template this version of Peyra had installed already: no former one was there. */
     public const string UP_TO_DATE = ' : à jour';
 
-    /** @param list<string> $changed the cases whose templates changed since production installed them, beside the demonstration */
+    /**
+     * @param list<string>      $changed  the cases whose templates step 12.4 changed, beside the demonstration
+     * @param list<string>|null $replaced the sources whose templates this release replaces (replacing()); null: step 12.4's
+     */
     public function __construct(
         private DemoInstaller $installer,
         private DossierSource $demonstration,
@@ -39,13 +46,20 @@ final readonly class ReleaseVersionInstall
         private ReleaseTasks $tasks,
         private EntityManagerInterface $entityManager,
         private array $changed = ['trois-rivieres'],
+        private ?array $replaced = null,
     ) {
     }
 
-    /** @return list<string> the templates whose task is not done, by delivery key */
+    /** @param list<string> $slugs the sources whose templates are replaced, the demonstration's among them if it is */
+    public function replacing(array $slugs): self
+    {
+        return clone($this, ['replaced' => $slugs]);
+    }
+
+    /** @return list<string> the templates whose task is not done, by key */
     public function pending(): array
     {
-        return array_map(static fn (array $one): string => $one[0]->deliveryKey($one[1]), $this->pendingTemplates());
+        return array_map(static fn (array $one): string => $one[0]->templateKey($one[1]), $this->pendingTemplates());
     }
 
     /**
@@ -56,15 +70,17 @@ final readonly class ReleaseVersionInstall
     public function run(\DateTimeImmutable $now): array
     {
         $done = [];
-        foreach ($this->pendingTemplates() as $index => [$installer, $year]) {
+        $synced = false;
+        foreach ($this->pendingTemplates() as [$installer, $year]) {
             $title = $installer->titleOf($year) ?? throw new \LogicException('A pending template has its title.');
-            $taskId = $this->tasks->begin(self::TASK_PREFIX.$installer->deliveryKey($year), $now);
+            $taskId = $this->tasks->begin($this->taskOf($installer, $year), $now);
             if (null !== $installer->findDelivered($year)) {
                 // Installed by this version of Peyra from the start, or by a run stopped before it could say so.
                 $line = $title.self::UP_TO_DATE;
             } else {
-                if (0 === $index) {
+                if (!$synced) {
                     $this->caseInstall->syncRegulatory($now);
+                    $synced = true;
                 }
                 $line = $this->install($installer, $year, $title, $now);
             }
@@ -80,7 +96,8 @@ final readonly class ReleaseVersionInstall
     public function versioned(): array
     {
         $versioned = [];
-        foreach ([$this->demonstration, ...array_map(fn (string $slug): DossierSource => $this->cases->find($slug) ?? throw new \LogicException('The case '.$slug.' is shipped.'), $this->changed)] as $source) {
+        foreach ($this->replaced ?? [$this->demonstration->slug(), ...$this->changed] as $slug) {
+            $source = $slug === $this->demonstration->slug() ? $this->demonstration : ($this->cases->find($slug) ?? throw new \LogicException('The case '.$slug.' is shipped.'));
             $installer = $this->installer->from($source);
             foreach ([false, true] as $year) {
                 if (null !== $installer->titleOf($year)) {
@@ -94,7 +111,7 @@ final readonly class ReleaseVersionInstall
 
     private function install(DemoInstaller $installer, bool $year, string $title, \DateTimeImmutable $now): string
     {
-        $former = array_map(static fn (Dossier $one): string => 'n° '.$one->getId(), $this->templates->unmarked($installer, $year));
+        $former = array_map(static fn (Dossier $one): string => 'n° '.$one->getId(), $this->templates->former($installer, $year));
         if ([] === $former) {
             return \sprintf('%s : aucun modèle d’origine dans la bibliothèque commune (supprimé, ou jamais installé) ; rien n’est installé', $title);
         }
@@ -106,6 +123,11 @@ final readonly class ReleaseVersionInstall
     /** @return list<array{DemoInstaller, bool}> */
     private function pendingTemplates(): array
     {
-        return array_values(array_filter($this->versioned(), fn (array $one): bool => true !== $this->tasks->find(self::TASK_PREFIX.$one[0]->deliveryKey($one[1]))?->isDone()));
+        return array_values(array_filter($this->versioned(), fn (array $one): bool => true !== $this->tasks->find($this->taskOf(...$one))?->isDone()));
+    }
+
+    private function taskOf(DemoInstaller $installer, bool $year): string
+    {
+        return null === $this->replaced ? self::TASK_PREFIX.$installer->templateKey($year) : self::REPLACEMENT_PREFIX.$installer->deliveryKey($year);
     }
 }

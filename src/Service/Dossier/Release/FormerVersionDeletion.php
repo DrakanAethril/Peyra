@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  * Each version goes in one transaction with what the task says of it: nobody ever sees half of it, and a run cut short
  * leaves it whole or gone. The files cannot roll back: they go once it is committed, their dossiers written in the same
  * transaction, and those a run could not delete are the next one's.
+ *
+ * of() is the same deletion for other versions, under tasks and a name of its own (step 14.3, TemplateReplacement).
  */
 final readonly class FormerVersionDeletion
 {
@@ -74,12 +76,20 @@ final readonly class FormerVersionDeletion
         private Connection $connection,
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
+        private string $task = self::TASK,
+        private string $filesTask = self::FILES_TASK,
+        private string $actor = self::ACTOR,
     ) {
+    }
+
+    public function of(FormerVersions $versions, string $task, string $filesTask, string $actor): self
+    {
+        return clone($this, ['versions' => $versions, 'task' => $task, 'filesTask' => $filesTask, 'actor' => $actor]);
     }
 
     public function task(): ?ReleaseTask
     {
-        return $this->tasks->find(self::TASK);
+        return $this->tasks->find($this->task);
     }
 
     /** @return list<string> the regulatory values of 01/12/2026 an administrator typed: the present versions read that day's, and nothing here touches them */
@@ -98,7 +108,7 @@ final readonly class FormerVersionDeletion
      */
     public function run(\DateTimeImmutable $now): array
     {
-        $this->tasks->begin(self::TASK, $now);
+        $this->tasks->begin($this->task, $now);
         $lines = [];
         $waiting = false;
         foreach ($this->versions->read() as $version) {
@@ -120,8 +130,8 @@ final readonly class FormerVersionDeletion
         $filesGone = $this->deleteFiles();
         if (!$waiting && $filesGone) {
             $said = $this->task()?->getReport();
-            $this->tasks->finish($this->tasks->begin(self::FILES_TASK, $now), $now, '');
-            $this->tasks->finish($this->tasks->begin(self::TASK, $now), $now, self::report($said, ...array_filter($lines, static fn (string $line): bool => !str_contains($said ?? '', $line))));
+            $this->tasks->finish($this->tasks->begin($this->filesTask, $now), $now, '');
+            $this->tasks->finish($this->tasks->begin($this->task, $now), $now, self::report($said, ...array_filter($lines, static fn (string $line): bool => !str_contains($said ?? '', $line))));
         }
 
         return ['done' => !$waiting && $filesGone, 'lines' => $lines];
@@ -180,10 +190,10 @@ final readonly class FormerVersionDeletion
                 $said[] = $version->title.' : '.$retitled;
             }
             if ([] !== $files) {
-                $this->tasks->note(self::FILES_TASK, $now, implode(' ', [...$this->filesLeft(), ...$files]));
+                $this->tasks->note($this->filesTask, $now, implode(' ', [...$this->filesLeft(), ...$files]));
             }
             if ([] !== $said) {
-                $this->tasks->note(self::TASK, $now, self::report($this->task()?->getReport(), ...$said));
+                $this->tasks->note($this->task, $now, self::report($this->task()?->getReport(), ...$said));
             }
             $this->connection->commit();
 
@@ -207,8 +217,8 @@ final readonly class FormerVersionDeletion
             $distribution = $this->entityManager->find(Distribution::class, $id) ?? throw new \LogicException('Just read.');
             $session = $this->sessions->findOneByDistribution($distribution);
             $refusal = null === $session
-                ? $this->distributions->withdraw($distribution, $distribution->getTitle(), self::ACTOR)
-                : $this->examSessions->delete($session, $session->getTitle(), self::ACTOR);
+                ? $this->distributions->withdraw($distribution, $distribution->getTitle(), $this->actor)
+                : $this->examSessions->delete($session, $session->getTitle(), $this->actor);
             if (null !== $refusal) {
                 throw new \RuntimeException(\sprintf('Distribution n° %d : %s', $id, $refusal));
             }
@@ -226,10 +236,10 @@ final readonly class FormerVersionDeletion
         }
         foreach ([...$version->duplicates, ...$version->templates] as $id) {
             $template = $this->fresh($id);
-            if (null !== $template->getDeliveredAs()) {
+            if ($id === $version->current || $template->getDeliveredAs() === $version->key) {
                 throw new \LogicException(\sprintf('Dossier n° %d : une version actuelle ne s’efface pas.', $id));
             }
-            $this->templateDeletion->delete($template, $template->getLibraryTitle(), self::ACTOR);
+            $this->templateDeletion->delete($template, $template->getLibraryTitle(), $this->actor);
         }
         $this->entityManager->clear();
     }
@@ -247,7 +257,7 @@ final readonly class FormerVersionDeletion
             }
         }
         $current->describeInLibrary($version->title, $current->getLibraryDescription(), $current->getLibraryLevel(), $current->getLibraryProcesses());
-        $this->auditTrail->inDossier($current, AuditAction::TemplateCardChanged, self::ACTOR, \sprintf('Fiche du modèle « %s » modifiée : l’ancienne version est effacée, il reprend le titre simple', $version->title), ['title' => $version->title]);
+        $this->auditTrail->inDossier($current, AuditAction::TemplateCardChanged, $this->actor, \sprintf('Fiche du modèle « %s » modifiée : l’ancienne version est effacée, il reprend le titre simple', $version->title), ['title' => $version->title]);
         $this->entityManager->flush();
 
         return 'la version actuelle reprend ce titre';
@@ -276,7 +286,7 @@ final readonly class FormerVersionDeletion
     /** @return list<int> */
     private function filesLeft(): array
     {
-        $report = $this->tasks->find(self::FILES_TASK)?->getReport() ?? '';
+        $report = $this->tasks->find($this->filesTask)?->getReport() ?? '';
 
         return '' === $report ? [] : array_map(intval(...), explode(' ', $report));
     }
