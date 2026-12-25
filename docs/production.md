@@ -566,6 +566,9 @@ d'un modèle sous le même titre. Rien ne part tant que la nouvelle n'est pas l�
 ne revient pas : ce qu'il a laissé est alors gardé, nommé, et la tâche regarde de nouveau à chaque démarrage. Un doute est
 gardé et nommé.
 
+Le site reste ouvert : ce qu'un enseignant lance sur une ancienne version pendant qu'elle s'efface part aussi, dans le même passage.
+Qui travaille à ce moment dans un dossier qui part attend quelques secondes, puis lit « Page introuvable ».
+
 Chaque modèle, chaque mission, chaque effacement est une transaction : un conteneur arrêté en route se reprend au démarrage
 suivant (trois essais à une minute d'intervalle avant cela), y compris pour les fichiers qu'une installation tuée net avait
 écrits. Gotenberg indisponible, il en va de même : le modèle en cours n'est pas gardé, rien n'est effacé, l'essai suivant
