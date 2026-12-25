@@ -17,7 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The templates of three companies replaced by their present version, with everything made from the former one deleted
+ * The delivered templates of the five companies replaced by their present version, with everything made from the former one deleted
  * (step 14.3, TemplateReplacement; DeliveredVersions lists them). The production container's entrypoint runs it beside the
  * site, after `app:release:install-cases` and before `app:release:delete-former-versions`, at every start - never in
  * development, test or CI; done, it does nothing. It prints every row that goes before it writes one.

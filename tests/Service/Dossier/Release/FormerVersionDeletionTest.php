@@ -23,6 +23,7 @@ use App\Service\Dossier\Library\TemplateCards;
 use App\Service\Dossier\Library\TemplateDeletion;
 use App\Service\Dossier\Library\TemplateDuplicator;
 use App\Service\Dossier\Release\DeliveredTemplates;
+use App\Service\Dossier\Release\DeliveredVersions;
 use App\Service\Dossier\Release\FormerVersionDeletion;
 use App\Service\Dossier\Release\FormerVersionInventory;
 use App\Service\Dossier\Release\FormerVersions;
@@ -62,6 +63,8 @@ final class FormerVersionDeletionTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        // Step 9D.P's own ground: companies in their first version, whose trail does not say it (the next ones are TemplateReplacementTest's).
+        self::getContainer()->set(DeliveredVersions::class, new DeliveredVersions([]));
         $this->open();
     }
 
@@ -269,7 +272,7 @@ final class FormerVersionDeletionTest extends KernelTestCase
     {
         $container = self::getContainer();
         $installer = $container->get(DemoInstaller::class);
-        $former = $installer->findDelivered(false)?->getId() ?? (int) $installer->installTemplate(DeliveredTemplates::ACTOR, $this->now)?->getId();
+        $former = (int) ($installer->findTemplate() ?? $installer->installTemplate(DeliveredTemplates::ACTOR, $this->now))?->getId();
         $this->unmark($former);
         $tasks = $container->get(ReleaseTasks::class);
         $cases = $container->get(DossierCases::class);

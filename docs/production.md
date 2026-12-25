@@ -544,20 +544,20 @@ corrigés enregistrés. Voir « Changer un modèle livré », plus bas.
 La même tâche installe ensuite les versions actuelles de Menuiserie Vasseur et d'Expertise Trois Rivières dans une
 base d'avant la version 2026.12.23.5, qui n'a que les anciennes ; une base plus récente les a déjà.
 
-### Le remplacement des modèles de trois sociétés (une seule fois)
+### Le remplacement des dix modèles livrés (une seule fois)
 
-Décision de l'utilisateur du 2026-12-25 : les six modèles de l'Auberge des Hautes-Fourmes, d'Alvéole Ingénierie et
-d'Expertise Trois Rivières sont corrigés, et remplacés en production. Juste après les cas, à côté du site et en production
-seulement, le point d'entrée lance `app:release:replace-templates`, qui dans cet ordre :
+Décision de l'utilisateur du 2026-12-25 : les dix modèles des cinq sociétés livrées (Menuiserie Vasseur, Alvéole Ingénierie,
+Auberge des Hautes-Fourmes, Le Panier des Sucs, Expertise Trois Rivières) sont corrigés, et remplacés en production. Juste
+après les cas, à côté du site et en production seulement, le point d'entrée lance `app:release:replace-templates`, qui dans cet ordre :
 
 1. installe la nouvelle version de chaque modèle, sous le même titre ;
-2. refait dessus les missions communes de ces sociétés, avec leur corrigé ;
+2. refait dessus les 41 missions communes, avec leur corrigé ;
 3. efface l'ancienne version et tout ce qui en vient : modèles copiés par des enseignants, distributions et leurs dossiers,
    épreuves, missions, points de restauration, dépôts Sage, archives à emporter, fichiers du stockage.
 
-Restent, ligne à ligne : Menuiserie Vasseur et Le Panier des Sucs avec ce qui en vient, les comptes, les classes, les
-réglages, les valeurs saisies par un administrateur, ce qu'un enseignant a créé sans partir d'un de ces six modèles, la
-piste d'audit. **Aucune sauvegarde n'est demandée ni vérifiée** : si vous en voulez une, faites-la avant de déployer.
+Restent, ligne à ligne : les comptes, les classes, les réglages, les valeurs saisies par un administrateur, ce qu'un
+enseignant a créé sans partir d'un modèle livré (un dossier vide), la piste d'audit. **Tout le travail distribué à partir
+d'un modèle livré est effacé.** **Aucune sauvegarde n'est demandée ni vérifiée** : si vous en voulez une, faites-la avant de déployer.
 
 L'ancienne et la nouvelle ne se confondent pas, même après un arrêt : la clé de livraison d'un modèle porte sa version
 (`alveole:first:2`). Une ancienne version porte la clé d'avant, ou aucune et la trace de son installation ; le titre ne

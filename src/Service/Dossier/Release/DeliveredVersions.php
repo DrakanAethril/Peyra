@@ -17,8 +17,10 @@ final readonly class DeliveredVersions
 {
     /** By source (DossierSource::slug()); one that is not here is in its first version, whose key bears no number. */
     private const array VERSIONS = [
+        'demo' => 2,
         'alveole' => 2,
         'hautes-fourmes' => 2,
+        'panier-des-sucs' => 2,
         'trois-rivieres' => 2,
     ];
 

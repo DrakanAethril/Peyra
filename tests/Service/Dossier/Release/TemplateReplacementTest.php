@@ -150,7 +150,9 @@ final class TemplateReplacementTest extends KernelTestCase
         $tasks->finish($tasks->begin(ReleaseVersionInstall::REPLACEMENT_PREFIX.'demo:year:2', $this->now), $this->now, 'essai');
         $former = (int) $installer->findTemplate()?->getId();
         $connection = $this->manager()->getConnection();
+        // The test base is prepared with the present versions: the demonstration's are said to be the former ones.
         $connection->executeStatement("UPDATE dossier SET delivered_as = 'demo:first:2' WHERE id = ?", [$former]);
+        $connection->executeStatement("UPDATE dossier SET delivered_as = 'demo:year' WHERE id = ?", [$installer->findYearTemplate()?->getId()]);
         self::assertCount(1, $container->get(ReleaseMissionInstall::class)->run($this->now)['installed']);
         $connection->executeStatement("UPDATE dossier SET delivered_as = 'demo:first' WHERE id = ?", [$former]);
         $this->manager()->clear();
@@ -204,12 +206,13 @@ final class TemplateReplacementTest extends KernelTestCase
         self::assertArrayHasKey($later, $this->titles());
     }
 
-    /** The one list: every company it names is shipped, the two the user keeps are not there. */
-    public function testTheCompaniesReplacedAreTheUsersThree(): void
+    /** The one list: the five companies shipped, all replaced by the user's decision of 2026-12-25; what it names is shipped. */
+    public function testTheCompaniesReplacedAreTheFiveShipped(): void
     {
         $replaced = new DeliveredVersions()->replaced();
-        self::assertSame(['alveole', 'hautes-fourmes', 'trois-rivieres'], $replaced);
-        self::assertSame([], array_diff($replaced, new DossierCases(\dirname(__DIR__, 4).'/fixtures/cases')->slugs()));
+        self::assertSame(['demo', 'alveole', 'hautes-fourmes', 'panier-des-sucs', 'trois-rivieres'], $replaced);
+        $shipped = [self::getContainer()->get(DossierSource::class)->slug(), ...new DossierCases(\dirname(__DIR__, 4).'/fixtures/cases')->slugs()];
+        self::assertSame([], array_diff($replaced, $shipped));
     }
 
     /** The template as production has it: installed by Peyra under that key, its history silent about the version; its id. */
