@@ -307,12 +307,6 @@ final class FormerVersionDeletionTest extends KernelTestCase
         return $id;
     }
 
-    private function unmark(int $id): void
-    {
-        $this->manager()->getConnection()->executeStatement('UPDATE dossier SET delivered_as = NULL WHERE id = ?', [$id]);
-        $this->manager()->clear();
-    }
-
     private function present(): int
     {
         $marked = $this->installer()->findDelivered(false);

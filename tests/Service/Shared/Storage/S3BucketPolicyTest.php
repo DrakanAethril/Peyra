@@ -53,7 +53,7 @@ final class S3BucketPolicyTest extends TestCase
     ];
 
     /** The public methods of DossierFiles this test plays; one more fails the test until played. */
-    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'sweepArchives', 'deleteArchives'];
+    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'dossiers', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'sweepArchives', 'deleteArchives'];
 
     /** @var list<array{operation: string, key: ?string, prefix: ?string, copySource: ?string, acl: ?string, aclHeader: string}> */
     private array $sent = [];
@@ -185,6 +185,7 @@ final class S3BucketPolicyTest extends TestCase
         self::assertSame(['dossiers/7/pieces/0123456789abcdef0123456789abcdef.pdf'], $files->keys(7));
         $files->deleteKeys(8, ['dossiers/8/pieces/0123456789abcdef0123456789abcdef.pdf']);
         self::assertSame(1, $files->deleteAll(7));
+        self::assertSame([7], $files->dossiers());
         // An archive taken away (step 6.4a), sent as a stream from the disk, in parts when it is a whole year's.
         $archive = (string) tempnam(sys_get_temp_dir(), 'peyra');
         file_put_contents($archive, str_repeat('x', 17 * 1024 * 1024));
@@ -213,7 +214,7 @@ final class S3BucketPolicyTest extends TestCase
         return Create::promiseFor(new Result(match ($command->getName()) {
             'HeadObject' => ['ContentLength' => 16, 'ContentType' => 'application/pdf', 'LastModified' => $modified],
             'GetObject' => ['Body' => Utils::streamFor('%PDF-1.7 facture'), 'ContentLength' => 16],
-            'ListObjectsV2', 'ListObjects' => ['IsTruncated' => false, 'Contents' => [
+            'ListObjectsV2', 'ListObjects' => null !== $string('Delimiter') ? ['IsTruncated' => false, 'CommonPrefixes' => [['Prefix' => $prefix.'dossiers/7/']]] : ['IsTruncated' => false, 'Contents' => [
                 ['Key' => $prefix.'dossiers/7/pieces/0123456789abcdef0123456789abcdef.pdf', 'Size' => 16, 'LastModified' => $modified],
             ]],
             'CreateMultipartUpload' => ['UploadId' => 'envoi-fictif'],

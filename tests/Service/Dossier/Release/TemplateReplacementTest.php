@@ -115,6 +115,8 @@ final class TemplateReplacementTest extends KernelTestCase
     public function testTheFilesOfAKilledInstallationGoAtTheNextRun(): void
     {
         $this->former('mini:first');
+        // A value this version brings, which a template may need: it is in the base before the first one is installed.
+        $this->manager()->getConnection()->executeStatement("DELETE FROM regulatory_value WHERE value_key = 'social.withholding_tax.short_contract_allowance'");
         $last = $this->manager()->getConnection()->fetchOne('SELECT MAX(id) FROM dossier');
         self::assertIsNumeric($last);
         $tasks = self::getContainer()->get(ReleaseTasks::class);
@@ -127,6 +129,7 @@ final class TemplateReplacementTest extends KernelTestCase
         self::assertTrue($this->replacement()->run($this->now)['done']);
 
         self::assertFalse($storage->exists((int) $last + 1000, $killed));
+        self::assertGreaterThan(0, (int) $this->manager()->getConnection()->fetchOne("SELECT COUNT(*) FROM regulatory_value WHERE value_key = 'social.withholding_tax.short_contract_allowance'"));
         self::assertTrue($storage->exists((int) $last - 1, $older));
         $storage->deleteKeys((int) $last - 1, [$older]);
     }
@@ -213,10 +216,7 @@ final class TemplateReplacementTest extends KernelTestCase
     private function former(?string $key): int
     {
         $id = (int) $this->installer()->installAgain(false, DeliveredTemplates::ACTOR, $this->now)->getId();
-        $connection = $this->manager()->getConnection();
-        $connection->executeStatement('UPDATE dossier SET delivered_as = ? WHERE id = ?', [$key, $id]);
-        $connection->executeStatement("UPDATE audit_event SET details = JSON_REMOVE(details, '$.delivered') WHERE dossier_id = ? AND action = 'dossier.created'", [$id]);
-        $this->manager()->clear();
+        $this->unmark($id, $key);
 
         return $id;
     }

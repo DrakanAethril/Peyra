@@ -131,6 +131,15 @@ trait LivesOnATemplate
         $container->get(ExamLocks::class)->reset();
     }
 
+    /** As an earlier release installed it: under that key, or none before step 12.4, its history silent about the version (step 14.3). */
+    private function unmark(int $id, ?string $key = null): void
+    {
+        $connection = $this->manager()->getConnection();
+        $connection->executeStatement('UPDATE dossier SET delivered_as = ? WHERE id = ?', [$key, $id]);
+        $connection->executeStatement("UPDATE audit_event SET details = JSON_REMOVE(details, '$.delivered') WHERE dossier_id = ? AND action = 'dossier.created'", [$id]);
+        $this->manager()->clear();
+    }
+
     private function makeCopies(Distribution $distribution): void
     {
         foreach (self::getContainer()->get(DistributionCopyRepository::class)->findPendingIds($distribution) as $id) {
