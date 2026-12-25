@@ -24,7 +24,8 @@ use Brick\Math\BigDecimal;
  * payslip yet has empty ones). The same fields as the card (PayslipElementFields), in the plan's order;
  * when the month is the last of a contract for somebody (LastPayslipEntries, review 4.7), the end-of-contract
  * elements follow: the fixed-term contract's gross of the months before, the leave not taken, the severance (the agreement's
- * own reference salary only when a payslip of the month has one).
+ * own reference salary only when a payslip of the month has one). The initial term of a fixed-term contract has its column when one of
+ * the month's is typed (step 14.1): with the dates of the contract, what another package needs to work out the neutral rate's allowance.
  */
 final class PayrollVariablesExport
 {
@@ -82,6 +83,10 @@ final class PayrollVariablesExport
         $holidays = [] !== array_filter($employees, static fn (array $row): bool => null !== $row['payslip'] && [] !== PayslipElements::fromArray($row['payslip']->getElements())->publicHolidays);
         if ($holidays) {
             $columns[] = new Column('Jours fériés');
+        }
+        $initialTerms = [] !== array_filter($employees, static fn (array $row): bool => null !== $row['employee']->getContractInitialTerm());
+        if ($initialTerms) {
+            $columns[] = new Column('Terme initial du CDD', ColumnKind::Day);
         }
 
         $table = new ExportTable('Variables '.$month->format('Y-m'), $columns);
@@ -142,6 +147,9 @@ final class PayrollVariablesExport
             if ($holidays) {
                 $entries = array_map(static fn (string $day, PublicHolidayEntry $entry): string => FrenchFormat::date(new \DateTimeImmutable($day)).' : '.lcfirst($entry->label()), array_keys($elements->publicHolidays), array_values($elements->publicHolidays));
                 $cells[] = [] === $entries ? null : implode(' ; ', $entries);
+            }
+            if ($initialTerms) {
+                $cells[] = $employee->getContractInitialTerm();
             }
             $table->add($cells);
         }
