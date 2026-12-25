@@ -13,11 +13,13 @@ use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
-use App\Repository\Dossier\DossierRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Copy\DossierCopier;
+use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\Source\DossierCases;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\ShortContractAllowance;
@@ -140,7 +142,7 @@ final class DossierRegulatoryTest extends KernelTestCase
     public function testAShortContractInAnInstalledDossierKeepsItsAmounts(): void
     {
         $container = self::getContainer();
-        $template = $container->get(DossierRepository::class)->findOneBy(['deliveredAs' => 'demo:year']);
+        $template = $container->get(DemoInstaller::class)->findDelivered(true);
         self::assertNotNull($template);
         $container->get(DossierContext::class)->within($template, function () use ($template, $container): void {
             $book = $container->get(PayslipBook::class);
@@ -174,12 +176,12 @@ final class DossierRegulatoryTest extends KernelTestCase
         });
     }
 
-    /** @return iterable<string, array{string, int, list<string>}> the delivered year template, how many payslips its December has, and who would fall under the minimum wage of December without the noted day */
+    /** @return iterable<string, array{?string, int, list<string>}> the case of the delivered year template (null: the demonstration), how many payslips its December has, and who would fall under the minimum wage of December without the noted day */
     public static function companies(): iterable
     {
-        yield 'Menuiserie Vasseur' => ['demo:year', 10, ['Damien Fournier', 'Hugo Marchand', 'Kevin Brun']];
-        yield 'Expertise Trois Rivières' => ['trois-rivieres:year', 10, ['Léa Chirat']];
-        yield 'Alvéole Ingénierie' => ['alveole:year', 13, ['Yanis Belkacem']];
+        yield 'Menuiserie Vasseur' => [null, 10, ['Damien Fournier', 'Hugo Marchand', 'Kevin Brun']];
+        yield 'Expertise Trois Rivières' => ['trois-rivieres', 10, ['Léa Chirat']];
+        yield 'Alvéole Ingénierie' => ['alveole', 13, ['Yanis Belkacem']];
     }
 
     /**
@@ -188,10 +190,12 @@ final class DossierRegulatoryTest extends KernelTestCase
      * @param list<string> $below
      */
     #[DataProvider('companies')]
-    public function testDecemberValidatedInAFreshCopyIsTheTemplates(string $delivered, int $expected, array $below): void
+    public function testDecemberValidatedInAFreshCopyIsTheTemplates(?string $case, int $expected, array $below): void
     {
         $container = self::getContainer();
-        $template = $container->get(DossierRepository::class)->findOneBy(['deliveredAs' => $delivered]);
+        $source = null === $case ? $container->get(DossierSource::class) : $container->get(DossierCases::class)->find($case);
+        self::assertNotNull($source);
+        $template = $container->get(DemoInstaller::class)->from($source)->findDelivered(true);
         self::assertNotNull($template);
         self::assertSame('2026-11-30', $template->getRegulatoryAsOf()?->format('Y-m-d'));
         $december = new \DateTimeImmutable('2026-12-01');

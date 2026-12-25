@@ -544,10 +544,44 @@ corrigés enregistrés. Voir « Changer un modèle livré », plus bas.
 La même tâche installe ensuite les versions actuelles de Menuiserie Vasseur et d'Expertise Trois Rivières dans une
 base d'avant la version 2026.12.23.5, qui n'a que les anciennes ; une base plus récente les a déjà.
 
+### Le remplacement des dix modèles livrés (une seule fois)
+
+Décision de l'utilisateur du 2026-12-25 : les dix modèles des cinq sociétés livrées (Menuiserie Vasseur, Alvéole Ingénierie,
+Auberge des Hautes-Fourmes, Le Panier des Sucs, Expertise Trois Rivières) sont corrigés, et remplacés en production. Juste
+après les cas, à côté du site et en production seulement, le point d'entrée lance `app:release:replace-templates`, qui dans cet ordre :
+
+1. installe la nouvelle version de chaque modèle, sous le même titre ;
+2. refait dessus les 41 missions communes, avec leur corrigé ;
+3. efface l'ancienne version et tout ce qui en vient : modèles copiés par des enseignants, distributions et leurs dossiers,
+   épreuves, missions, points de restauration, dépôts Sage, archives à emporter, fichiers du stockage.
+
+Restent, ligne à ligne : les comptes, les classes, les réglages, les valeurs saisies par un administrateur, ce qu'un
+enseignant a créé sans partir d'un modèle livré (un dossier vide), la piste d'audit. **Tout le travail distribué à partir
+d'un modèle livré est effacé.** **Aucune sauvegarde n'est demandée ni vérifiée** : si vous en voulez une, faites-la avant de déployer.
+
+L'ancienne et la nouvelle ne se confondent pas, même après un arrêt : la clé de livraison d'un modèle porte sa version
+(`alveole:first:2`). Une ancienne version porte la clé d'avant, ou aucune et la trace de son installation ; le titre ne
+compte pas, renommée elle part quand même. Pendant l'opération, une dizaine de minutes, la bibliothèque montre les deux versions
+d'un modèle sous le même titre. Rien ne part tant que la nouvelle n'est pas là. Un modèle qu'un administrateur a supprimé
+ne revient pas : ce qu'il a laissé est alors gardé, nommé, et la tâche regarde de nouveau à chaque démarrage. Un doute est
+gardé et nommé.
+
+Chaque modèle, chaque mission, chaque effacement est une transaction : un conteneur arrêté en route se reprend au démarrage
+suivant (trois essais à une minute d'intervalle avant cela), y compris pour les fichiers qu'une installation tuée net avait
+écrits. Gotenberg indisponible, il en va de même : le modèle en cours n'est pas gardé, rien n'est effacé, l'essai suivant
+reprend à ce modèle. À l'essai du 2026-12-25 (deux classes sur chaque modèle, 254 dossiers) : huit minutes et demie à côté
+du site, 170 Mo.
+Une base neuve, ou qui saute une version, reçoit directement la bonne version, et la tâche n'y efface rien.
+
+```console
+dc exec php bin/console app:release:replace-templates --dry-run   # « déjà remplacés le … », ou tout ce qui partirait et ce qui serait gardé
+dc logs php | grep -A60 'nouvelle version'                          # ce qui a été fait
+```
+
 ### L'effacement des anciennes versions (une seule fois)
 
-Décision de l'utilisateur du 2026-12-24 : une seule version de chaque société. Juste après les cas et avant les
-missions, à côté du site et en production seulement, le point d'entrée lance `app:release:delete-former-versions` : les
+Décision de l'utilisateur du 2026-12-24 : une seule version de chaque société. Après les cas et le remplacement ci-dessus,
+avant les missions, à côté du site et en production seulement, le point d'entrée lance `app:release:delete-former-versions` : les
 quatre modèles « … (ancienne version) » de Menuiserie Vasseur et d'Expertise Trois Rivières partent, avec tout ce qui en
 vient — les modèles que des enseignants en ont copiés, les distributions et leurs dossiers, les épreuves, les missions et
 leurs corrigés, les points de restauration, les dépôts Sage, les archives à emporter, les fichiers du stockage. Restent
@@ -578,16 +612,17 @@ La même sortie nomme les valeurs réglementaires au 01/12/2026 qu'un administra
 
 ### Changer un modèle livré
 
-Depuis le 2026-12-24, un modèle livré qui change est **remplacé** : la bibliothèque n'en montre jamais deux versions, et
-Peyra n'a pas de mécanique qui le fasse seule. Changer `fixtures/` ne suffit donc pas : l'étape qui le change écrit aussi,
-dans la même version, sa tâche d'une seule fois, sur le modèle de `app:release:delete-former-versions`, qui dans cet ordre :
+Depuis le 2026-12-24, un modèle livré qui change est **remplacé** : la bibliothèque n'en garde jamais deux versions.
+Changer `fixtures/` ne suffit donc pas : dans la même version de Peyra, l'étape qui le change
 
-1. installe la nouvelle version sous le même titre ;
-2. refait dessus les missions communes jouées sur l'ancienne ;
-3. efface l'ancienne et tout ce qui en vient.
+1. ajoute la société à la liste de `App\Service\Dossier\Release\DeliveredVersions`, ou y monte son numéro (`demo` est
+   Menuiserie Vasseur) : c'est le seul endroit qui dit ce qui est remplacé ;
+2. si `app:release:replace-templates` a déjà été jouée en production, donne un nouveau nom à ses trois tâches
+   (`TemplateReplacement::TASK`, `FILES_TASK`, `START_TASK`), pour qu'elle le soit de nouveau.
 
-Le troisième point efface le travail fait sur les dossiers distribués : il vaut tant que Peyra n'est pas utilisé en
-classe. Une fois des classes au travail, la question se repose à l'utilisateur avant d'écrire la tâche.
+La commande fait le reste : la nouvelle version, ses missions communes, l'effacement de l'ancienne et de tout ce qui en
+vient. Ce dernier point efface le travail fait sur les dossiers distribués : il vaut tant que Peyra n'est pas utilisé en
+classe. Une fois des classes au travail, la question se repose à l'utilisateur avant de toucher à la liste.
 
 ### Les missions de la bibliothèque commune (une seule fois chacune)
 

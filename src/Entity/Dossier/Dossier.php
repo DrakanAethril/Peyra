@@ -125,7 +125,7 @@ class Dossier
 
     /**
      * A template of the common library Peyra delivers (step 12.4): its source and which of its two templates it is
-     * (« demo:first », « trois-rivieres:year », DemoInstaller::deliveryKey()). The delivered missions find their template
+     * (« demo:first », then its version from the second on, « alveole:year:2 », DemoInstaller::deliveryKey()). The delivered missions find their template
      * by it, whatever its card says since. Null on every other dossier - a copy included -, and on the templates installed
      * before step 12.4.
      */

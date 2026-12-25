@@ -75,6 +75,7 @@ use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
+use App\Service\Dossier\Release\DeliveredVersions;
 use App\Service\Dossier\Source\DossierSource;
 use App\Service\Finance\Analysis\FinancialAnalyses;
 use App\Service\Finance\Investment\InvestmentStudies;
@@ -211,6 +212,7 @@ final readonly class DemoInstaller
         private DemoEInvoicing $eInvoicing,
         private DossierEraser $eraser,
         private LockFactory $locks,
+        private DeliveredVersions $versions,
         private DossierSource $source,
     ) {
     }
@@ -246,13 +248,37 @@ final readonly class DemoInstaller
         return null !== $this->yearTitle();
     }
 
-    /** What the source's template is delivered as (Dossier::$deliveredAs, step 12.4): « demo:first », « trois-rivieres:year ». */
-    public function deliveryKey(bool $year): string
+    /** Which of the source's templates it is, whatever its version: « demo:first », « trois-rivieres:year ». */
+    public function templateKey(bool $year): string
     {
         return $this->source->slug().':'.($year ? 'year' : 'first');
     }
 
-    /** The common library's template delivered under that key, whatever its card says since. */
+    /** The version this release delivers of the source's templates (DeliveredVersions). */
+    public function version(): int
+    {
+        return $this->versions->of($this->source->slug());
+    }
+
+    /** What the source's template is delivered as (Dossier::$deliveredAs, step 12.4): its key, then its version from the second on, « alveole:first:2 » (step 14.3). */
+    public function deliveryKey(bool $year): string
+    {
+        return $this->templateKey($year).($this->version() > 1 ? ':'.$this->version() : '');
+    }
+
+    /** Whether the key is that of an earlier version of the same template. A later one - a release taken back - is not. */
+    public function isFormerKey(string $key, bool $year): bool
+    {
+        for ($version = $this->version() - 1; $version > 0; --$version) {
+            if ($key === $this->templateKey($year).($version > 1 ? ':'.$version : '')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The common library's template delivered under the present key, whatever its card says since. */
     public function findDelivered(bool $year): ?Dossier
     {
         return $this->dossiers->findOneBy(['deliveredAs' => $this->deliveryKey($year), 'kind' => DossierKind::Template, 'owner' => null], ['id' => 'DESC']);
@@ -531,7 +557,7 @@ final readonly class DemoInstaller
             AuditAction::DossierCreated,
             $actor,
             self::firstLine($dossier->getCompany()),
-            ['dossier' => $dossier->getId(), 'kind' => DossierKind::Template->value],
+            ['dossier' => $dossier->getId(), 'kind' => DossierKind::Template->value, 'delivered' => $this->deliveryKey($year)],
         );
         $this->entityManager->flush();
 
