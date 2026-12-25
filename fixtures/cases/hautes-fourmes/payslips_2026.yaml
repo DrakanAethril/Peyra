@@ -75,6 +75,7 @@ months:
 
   # Pleine saison : heures à 20 % et à 50 %, heures complémentaires de H04 ; le 14 juillet est travaillé par H01, H05 et H10. H13 commence.
   # Le CDD de deux mois de H13 lui vaut la dispense de la complémentaire santé (2010).
+  # Aucun taux transmis : l'abattement des contrats courts (766,00) ramène son impôt à zéro en juillet et en août.
   - month: '2026-07'
     elements:
       H01: {quantities: {'1102': '12', '1110': '4', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}

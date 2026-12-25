@@ -24,7 +24,8 @@ use Brick\Math\BigDecimal;
  *   nothing (Nir); a withholding rate from 0 to 100 % or nothing (the neutral rate);
  * - a contract: its type and the day of hire; a fixed-term contract its end and its ground, an
  *   apprenticeship its end and its diploma - the end after the hire; what a type does not name is
- *   dropped; a fixed-term contract may be seasonal, with the months of the seasons before (step 9D.4);
+ *   dropped; a fixed-term contract may be seasonal, with the months of the seasons before (step 9D.4), and name
+ *   the first term it was renewed from, or its minimum period (step 14.1);
  * - terms from a day on or after the hire: a job, a status (an apprentice is not « cadre »), the
  *   working time - full time works the establishment's collective monthly time, part time fewer
  *   hours, typed - and a base salary above zero; where the collective time is above the legal one (1979, step 9D.2), a full time
@@ -103,6 +104,7 @@ final class EmployeeRules
             $draft->seasonal = '';
         }
         $seasonMonths = self::seasonMonths($draft);
+        $initialTerm = self::initialTerm($draft, $type, $hiredOn, $endsOn);
         if (ContractType::Apprenticeship === $type) {
             self::text($draft, 'diploma', 120, 'Indiquez le diplôme préparé.');
             self::text($draft, 'trainingCentre', 120, null);
@@ -174,7 +176,25 @@ final class EmployeeRules
             $modality,
             $seasonMonths,
             $forfait,
+            $initialTerm,
         );
+    }
+
+    /** The first term of a fixed-term contract, or its minimum period (step 14.1): none when nothing is typed, else after the hire and by its end. */
+    private static function initialTerm(EmployeeDraft $draft, ?ContractType $type, ?\DateTimeImmutable $hiredOn, ?\DateTimeImmutable $endsOn): ?\DateTimeImmutable
+    {
+        if (ContractType::FixedTerm !== $type) {
+            $draft->contractInitialTerm = '';
+        }
+        if ('' === trim($draft->contractInitialTerm)) {
+            return null;
+        }
+        $term = self::date($draft, 'contractInitialTerm', '');
+        if (null !== $term && ((null !== $hiredOn && $term < $hiredOn) || (null !== $endsOn && $term > $endsOn))) {
+            $draft->errors['contractInitialTerm'] = 'Le terme initial se place entre la date d’entrée et la fin du contrat.';
+        }
+
+        return $term;
     }
 
     /** Null for a contract that is not seasonal, else the whole months of the seasons before, zero when nothing is typed. */

@@ -35,6 +35,8 @@ final class EmployeeDraft
     public string $hireTime = '';
     public string $trialPeriod = '';
     public string $contractEndsOn = '';
+    /** The first term of a fixed-term contract renewed, or its minimum period when it has no precise term; empty: the end is it. */
+    public string $contractInitialTerm = '';
     public string $fixedTermReason = '';
     /** « yes » for a seasonal contract; anything else is not one. */
     public string $seasonal = '';
@@ -83,6 +85,7 @@ final class EmployeeDraft
         $draft->hireTime = $employee->getHireTime() ?? '';
         $draft->trialPeriod = $employee->getTrialPeriod() ?? '';
         $draft->contractEndsOn = $employee->getContractEndsOn()?->format('Y-m-d') ?? '';
+        $draft->contractInitialTerm = $employee->getContractInitialTerm()?->format('Y-m-d') ?? '';
         $draft->fixedTermReason = $employee->getFixedTermReason() ?? '';
         $draft->seasonal = $employee->isSeasonal() ? 'yes' : '';
         $draft->seasonMonthsBefore = $employee->isSeasonal() && 0 !== $employee->getSeasonMonthsBefore() ? (string) $employee->getSeasonMonthsBefore() : '';
@@ -120,6 +123,7 @@ final class EmployeeDraft
             'birthDate' => $this->birthDate,
             'hiredOn' => $this->hiredOn,
             'contractEndsOn' => $this->contractEndsOn,
+            'contractInitialTerm' => $this->contractInitialTerm,
             'termsFrom' => $this->termsFrom,
             default => throw new \InvalidArgumentException('Not a date of the employee: '.$field),
         };

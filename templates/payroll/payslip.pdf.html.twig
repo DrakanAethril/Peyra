@@ -79,7 +79,7 @@
             <tr>
                 <td><span>Montant net social</span><b>{{ totals.netSocial|amount }}</b></td>
                 <td><span>Net à payer avant impôt sur le revenu</span><b>{{ totals.netBeforeTax|amount }}</b></td>
-                <td><span>Impôt sur le revenu prélevé à la source</span><b>{{ totals.withholdingTax|amount }}</b><small>base {{ totals.netTaxable|amount }} · taux {{ totals.withholdingRate|percent }}{{ totals.neutralRate ? ' (non personnalisé)' : '' }}</small></td>
+                <td><span>Impôt sur le revenu prélevé à la source</span><b>{{ totals.withholdingTax|amount }}</b><small>base {{ totals.withholdingBase|amount }}{{ totals.withholdingAllowance ? ' après abattement de ' ~ totals.withholdingAllowance|amount ~ ' (contrat court)' : '' }} · taux {{ totals.withholdingRate|percent }}{{ totals.neutralRate ? ' (non personnalisé)' : '' }}</small></td>
                 <td class="px-doc__case--net"><span>Net à payer</span><b>{{ totals.netPay|amount }}</b></td>
             </tr>
         </table>

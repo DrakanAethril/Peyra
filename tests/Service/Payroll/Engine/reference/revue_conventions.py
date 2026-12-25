@@ -526,6 +526,9 @@ NEUTRAL = {
     date(2026, 1, 1): [(1620, '0'), (1683, '0.5'), (1791, '1.3'), (1911, '2.1'), (2042, '2.9'), (2151, '3.5'), (2294, '4.1'), (2714, '5.3'), (3107, '7.5'), (3539, '9.9')],
     date(2026, 5, 1): [(1635, '0'), (1698, '0.5'), (1807, '1.3'), (1928, '2.1'), (2060, '2.9'), (2170, '3.5'), (2315, '4.1'), (2738, '5.3'), (3135, '7.5'), (3571, '9.9')],
 }
+# L'abattement des contrats courts au taux neutre : la moitié du SMIC net imposable (BOI-BAREME-000037, § IV), pour un CDD de deux mois
+# au plus, de date à date (BOI-IR-PAS-20-20-30-10, § 230 à 290). Relu le 25/12/2026.
+NEUTRAL_ALLOWANCE = [(date(2024, 11, 1), 739), (date(2026, 1, 1), 748), (date(2026, 6, 1), 766)]
 # matricule : embauche, sortie, cadre, coefficient, heures, [(depuis, salaire)], taux de PAS (None : taux neutre)
 CABINET = {
     'T01': ('2016-09-01', None, True, 'IDX40', '151.67', [('2016-09-01', '4300.00')], '10.5'),
@@ -936,11 +939,14 @@ def inn_payroll(ijss_days=16):
             net_social = gross - employee
             taxable = net_social + non + crds + health - exempt
             if apprentice: taxable = D(0)
+            levied = taxable
             if tax is None and not apprentice:
+                # H13, du 01/07 au 31/08 : deux mois juste ; H12, quatre mois, n'y a pas droit.
+                if left and (left + timedelta(days=1)) <= hired.replace(month=hired.month + 2): levied = max(D(0), taxable - at(NEUTRAL_ALLOWANCE, day))
                 grid = NEUTRAL[max(k for k in NEUTRAL if k <= day)]
-                pct = next(D(v) for limit, v in grid if taxable < limit)
+                pct = next(D(v) for limit, v in grid if levied < limit)
             else: pct = D(tax or 0)
-            withheld = part(taxable, pct)
+            withheld = part(levied, pct)
             ytd = {'gross': all_gross, 'ceiling': all_ceiling, 'smic': all_smic, 'reduction': ytd['reduction'] + reduction, 't1': ytd['t1'] + t1}
             slips[number, month] = {'lines': {k: v for k, v in lines.items() if v}, 'gross': gross, 'employee': employee, 'employer': sum(er, D(0)) - reduction, 'reduction': reduction, 'c': c,
                 'net_social': net_social, 'taxable': taxable, 'exempt': exempt, 'tax': withheld, 'net': net_social - withheld - benefit + severance, 'severance': severance, 'extra': extra}

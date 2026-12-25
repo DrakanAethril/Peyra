@@ -157,7 +157,7 @@ final class EmployeeController extends AbstractController
             throw new NotFoundHttpException('Not yours to change.');
         }
         foreach (['registrationNumber', 'lastName', 'firstName', 'sex', 'birthDate', 'birthPlace', 'nationality', 'nir', 'street', 'postalCode', 'city',
-            'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'fixedTermReason', 'seasonal', 'seasonMonthsBefore', 'diploma', 'trainingCentre', 'termsFrom',
+            'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'contractInitialTerm', 'fixedTermReason', 'seasonal', 'seasonMonthsBefore', 'diploma', 'trainingCentre', 'termsFrom',
             'jobTitle', 'classification', 'agreementLevel', 'workingTimeModality', 'forfaitDays', 'status', 'workingTime', 'monthlyHours'] as $field) {
             $draft->{$field} = PostValue::trimmed($request, $field);
         }
