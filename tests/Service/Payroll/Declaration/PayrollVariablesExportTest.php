@@ -63,5 +63,12 @@ final class PayrollVariablesExportTest extends TestCase
 
         self::assertSame('14/07/2026 : travaillé, sans compensation due', $table->rows()[0][array_search('Jours fériés', $columns, true)]);
         self::assertContains(ContractType::FixedTerm->label().' saisonnier', $table->rows()[0]);
+
+        // The initial term has its column only when one is typed (step 14.1).
+        self::assertNotContains('Terme initial du CDD', $columns);
+        $employee->contract(ContractType::FixedTerm, new \DateTimeImmutable('2026-07-01'), null, null, new \DateTimeImmutable('2026-10-31'), 'Saison d’été', null, null, 8, new \DateTimeImmutable('2026-08-31'));
+        $table = PayrollVariablesExport::table(new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-07-31'), [], false, [['employee' => $employee, 'payslip' => $payslip]]);
+        self::assertSame('Terme initial du CDD', $table->columns[array_key_last($table->columns)]->title);
+        self::assertEquals(new \DateTimeImmutable('2026-08-31'), $table->rows()[0][array_key_last($table->columns)]);
     }
 }

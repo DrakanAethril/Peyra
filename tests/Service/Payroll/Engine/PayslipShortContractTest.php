@@ -105,6 +105,12 @@ final class PayslipShortContractTest extends TestCase
         yield 'deux semaines prolongées jusqu’au 15 juillet (§ 250)' => ['2026-06-10', '2026-07-15', '2026-06-23', null, ['2026-06' => true, '2026-07' => true]];
         yield 'renouvelé au-delà de deux mois' => ['2026-06-01', '2026-09-30', '2026-07-31', null, ['2026-06' => true, '2026-07' => true, '2026-08' => false, '2026-09' => false]];
         yield 'quatre mois rompus au bout d’un : le terme initial compte' => ['2026-06-01', '2026-09-30', null, '2026-06-30', ['2026-06' => false]];
+        yield 'resté après son terme, sans sortie ni prolongation saisies' => ['2026-06-01', '2026-07-31', null, null, ['2026-06' => true, '2026-07' => true, '2026-08' => false, '2026-09' => false]];
+        yield 'deux mois rompus au bout d’un et demi' => ['2026-06-10', '2026-08-09', null, '2026-07-20', ['2026-06' => true, '2026-07' => true]];
+        yield 'du 31 juillet au 30 septembre' => ['2026-07-31', '2026-09-30', null, null, ['2026-07' => true, '2026-08' => true, '2026-09' => true]];
+        yield 'du 30 novembre au 29 janvier' => ['2026-11-30', '2027-01-29', null, null, ['2026-11' => true, '2026-12' => true, '2027-01' => true]];
+        yield 'du 30 novembre au 30 janvier' => ['2026-11-30', '2027-01-30', null, null, ['2026-11' => false, '2026-12' => false, '2027-01' => false]];
+        yield 'du 31 décembre au 29 février' => ['2027-12-31', '2028-02-29', null, null, ['2027-12' => true, '2028-02' => true]];
         yield 'fini le dernier jour de février, faute de 30' => ['2025-12-30', '2026-02-28', null, null, ['2025-12' => true, '2026-01' => true, '2026-02' => true]];
         yield 'du 31 décembre au 1er mars' => ['2025-12-31', '2026-03-01', null, null, ['2025-12' => false]];
     }

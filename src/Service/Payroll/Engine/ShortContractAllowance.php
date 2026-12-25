@@ -18,7 +18,8 @@ use App\Service\Shared\Money;
  *   not to the 15th). A contract renewed, or with no precise term, names its first term, or its minimum period
  *   (Employee::$contractInitialTerm), else its end is its initial term. How it ends does not matter.
  * - **Which months**: those the first two months of the contract cover - three calendar months when it starts during one -, but not a
- *   month the contract goes on in beyond its first two months (§ 290, example 2).
+ *   month the contract goes on in beyond its first two months (§ 290, example 2), nor one that starts after them, paid to somebody whose
+ *   term has passed and who has not left.
  */
 final class ShortContractAllowance
 {
@@ -47,10 +48,11 @@ final class ShortContractAllowance
         if (null === $employee->hiredOn || null === self::shortTerm($employee)) {
             return false;
         }
+        $twoMonths = self::twoMonthsEnd($employee->hiredOn);
         $last = $day->setTime(0, 0)->modify('last day of this month');
         $end = $employee->leavesOn ?? $employee->contractEndsOn;
 
-        return (null === $end ? $last : min($last, $end->setTime(0, 0))) <= self::twoMonthsEnd($employee->hiredOn);
+        return $day->setTime(0, 0)->modify('first day of this month') <= $twoMonths && (null === $end ? $last : min($last, $end->setTime(0, 0))) <= $twoMonths;
     }
 
     /** What comes off that net taxable, which it never takes below nought; null when the values read do not know the rule. */
