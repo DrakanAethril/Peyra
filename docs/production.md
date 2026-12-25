@@ -568,7 +568,9 @@ gardé et nommé.
 
 Chaque modèle, chaque mission, chaque effacement est une transaction : un conteneur arrêté en route se reprend au démarrage
 suivant (trois essais à une minute d'intervalle avant cela), y compris pour les fichiers qu'une installation tuée net avait
-écrits. MESURES
+écrits. Gotenberg indisponible, il en va de même : le modèle en cours n'est pas gardé, rien n'est effacé, l'essai suivant
+reprend à ce modèle. À l'essai du 2026-12-25 (deux classes sur chaque modèle, 254 dossiers) : moins de cinq minutes à côté du
+site, 160 Mo.
 Une base neuve, ou qui saute une version, reçoit directement la bonne version, et la tâche n'y efface rien.
 
 ```console
