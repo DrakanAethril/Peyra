@@ -13,6 +13,50 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.26'
+      date: '2026-12-26'
+      summary: 'Plusieurs corrections sur la paie, le contrat de travail et la bibliothèque. L’archive d’un dossier contient aussi les tickets de caisse et l’e-reporting.'
+      entries:
+        - type: nouveaute
+          title: 'Archive d’un dossier'
+          detail: '« Emporter le dossier » ajoute deux tableurs, les tickets Z et l’e-reporting accepté par la plateforme, quand le dossier en a.'
+        - type: nouveaute
+          title: 'Rupture d’un CDD pour faute lourde'
+          detail: 'le motif se choisit sur la fiche du salarié, et la DSN le déclare.'
+        - type: modification
+          title: 'Donner une mission'
+          detail: 'chaque distribution de la liste porte sa date, pour ne plus confondre deux distributions du même modèle.'
+        - type: modification
+          title: 'Construction avec Claude'
+          detail: 'si une pièce ne peut pas être imprimée, la page la nomme et permet de relancer l’impression. Publier le modèle sans elle demande une confirmation.'
+        - type: modification
+          title: 'Classe › Déclarations'
+          detail: 'la page s’ouvre plus vite pour une classe nombreuse.'
+        - type: fix
+          title: 'Indemnité de rupture ajoutée à la main'
+          detail: 'elle porte la CSG et sa part imposable, seule ou à côté d’une indemnité calculée. Les bulletins validés ne changent pas.'
+        - type: fix
+          title: 'Base du prélèvement à la source saisie à la main'
+          detail: 'le bulletin et la DSN affichent la base saisie.'
+        - type: fix
+          title: 'Contrat de travail imprimé'
+          detail: 'pour un CDD prolongé, il donne le terme initial puis la date de fin. La phrase sur la convention collective ne répète plus de mots.'
+        - type: fix
+          title: 'Hôtels, cafés, restaurants'
+          detail: 'un temps plein de 151,67 h se saisit aussi pour un contrat d’avant avril 2007.'
+        - type: fix
+          title: 'Retirer une distribution'
+          detail: 'l’opération aboutit aussi pendant que des étudiants travaillent dans leur dossier.'
+        - type: fix
+          title: 'Dupliquer un modèle'
+          detail: 'si la bibliothèque est occupée, un message le dit au bout de quelques secondes, au lieu d’une longue attente suivie d’une erreur.'
+        - type: fix
+          title: 'Affichage'
+          detail: 'petits défauts du bulletin de paie, des coûts et de la barre du haut sur un petit écran. Retirer une rubrique laisse le curseur à sa place.'
+        - type: autre
+          title: 'Aide'
+          detail: '« La paie d’un mois » explique l’abattement des contrats courts et le terme initial d’un CDD ; « Emporter un dossier » et « Créer un dossier avec Claude » sont complétés.'
+
     - version: '2026.12.25'
       date: '2026-12-25'
       summary: 'Les dossiers modèles des cinq entreprises d’exemple sont remplacés par une version corrigée. Attention : toutes les copies déjà distribuées de ces dossiers sont effacées. L’impôt des contrats courts est maintenant calculé avec son abattement.'
