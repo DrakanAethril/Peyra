@@ -9,6 +9,7 @@ use App\Command\Dossier\DemoInstallCommand;
 use App\Command\Dossier\PrepareTakeAwaysCommand;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\TakeAway;
+use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Identity\User;
 use App\Entity\Sales\TillReport;
@@ -206,6 +207,11 @@ final class TakeAwayTest extends WebTestCase
         $today = $dossier->getDossierDate();
         $container->get(DossierContext::class)->within($dossier, static function () use ($entityManager, $dossier, $today): void {
             $sold = ['B' => [new VatLine('5.5', Money::cents(20_000), Money::cents(1_100))], 'S' => [new VatLine('10', Money::cents(51_234), Money::cents(5_123))]];
+            // The dossier entered the e-reporting the day before: its screens show nothing earlier (15.R).
+            $settings = new EInvoicingSettings($dossier);
+            $settings->describe($settings->getCompanySize(), null, $today->modify('-1 day'), $settings->getPlatformName(), $settings->getPlatformNumber());
+            $entityManager->persist($settings);
+            $entityManager->persist(new TillReport($dossier, 'Z-AVANT', $today->modify('-2 days'), $sold, Money::zero(), null));
             $entityManager->persist(new TillReport($dossier, 'Z-VEILLE', $today->modify('-1 day'), $sold, Money::cents(1_230), null));
             $entityManager->persist(new TillReport($dossier, 'Z-A-VENIR', $today->modify('+1 day'), $sold, Money::zero(), null));
             $transactions = new EReportingContent('123456782', false, [new EReportingB2cLine($today->modify('-1 day'), 'TPS1', '10', Money::cents(51_234), Money::cents(5_123), [['id' => null, 'number' => 'Z-VEILLE']])], [
@@ -226,10 +232,9 @@ final class TakeAwayTest extends WebTestCase
         self::assertSame([], array_diff(array_keys($without), array_keys($files)));
         $day = $today->modify('-1 day')->format('d/m/Y');
         self::assertSame([
-            [$day, 'Z-VEILLE', 'Livraison de biens', '5.5', '200', '11', ''],
-            [$day, 'Z-VEILLE', 'Prestation de services', '10', '512.34', '51.23', ''],
-            [$day, 'Z-VEILLE', 'Hors chiffre d’affaires', '', '', '', '12.3'],
-        ], self::cells($files['etats/tickets-z.xlsx']), 'Pas le ticket du lendemain.');
+            [$day, 'Z-VEILLE', 'Livraison de biens', '5.5', '200', '11'],
+            [$day, 'Z-VEILLE', 'Prestation de services', '10', '512.34', '51.23'],
+        ], self::cells($files['etats/tickets-z.xlsx']), 'Ni le ticket du lendemain, ni celui d’avant l’entrée, ni l’encaissé pour un tiers.');
         self::assertSame([
             ['ER-2026-000002', 'Transactions', 'Ventes à des particuliers', $day, 'Z-VEILLE', '', '', 'TPS1', '10', '512.34', '51.23', ''],
             ['ER-2026-000002', 'Transactions', 'Achat hors de France', $today->format('d/m/Y'), 'IT-77', 'Fornitore Esempio', 'IT', 'LB', '20', '900', '180', ''],

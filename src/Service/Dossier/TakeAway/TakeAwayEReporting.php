@@ -9,6 +9,7 @@ use App\Entity\EInvoicing\EReportingFiling;
 use App\Enum\EInvoicing\EReportingKind;
 use App\Repository\EInvoicing\EReportingFilingRepository;
 use App\Repository\Sales\TillReportRepository;
+use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\EReporting\EReportingInternationalLine;
 use App\Service\Shared\Export\Column;
 use App\Service\Shared\Export\ColumnKind;
@@ -17,22 +18,21 @@ use App\Service\Shared\Money;
 
 /**
  * The days of the till (« tickets Z ») and the e-reporting transmitted, as two spreadsheets of an archive (step 15.2):
- * they are on the e-reporting's screens and in no edition. A line per rate; the tickets up to the dossier's date, the
- * transmissions the platform accepted, as frozen on their acknowledgement - a rejection transmitted nothing. Null when
- * the dossier has none: its archive says nothing of it.
+ * they are on the e-reporting's screens and in no edition. A line per rate; the tickets from the dossier's entry into the
+ * e-reporting to its date, the transmissions the platform accepted, as frozen on their acknowledgement - a rejection
+ * transmitted nothing. Nothing more than those screens show: neither a day before the entry, nor what the till took for
+ * others (TillReport::getCollectedForOthers()). Null when the dossier has none: its archive says nothing of it.
  */
 final readonly class TakeAwayEReporting
 {
-    /** Before any exercise a dossier may have. */
-    private const string FIRST_DAY = '1900-01-01';
-
-    public function __construct(private TillReportRepository $tills, private EReportingFilingRepository $filings)
+    public function __construct(private TillReportRepository $tills, private EReportingFilingRepository $filings, private EReportingFilings $eReporting)
     {
     }
 
     public function tills(Dossier $dossier): ?ExportTable
     {
-        $reports = $this->tills->findBetween($dossier, new \DateTimeImmutable(self::FIRST_DAY), $dossier->getDossierDate());
+        $entry = $this->eReporting->entryDay($dossier);
+        $reports = null === $entry ? [] : $this->tills->findBetween($dossier, $entry, $dossier->getDossierDate());
         if ([] === $reports) {
             return null;
         }
@@ -43,14 +43,10 @@ final readonly class TakeAwayEReporting
             new Column('Taux de TVA (%)', ColumnKind::Number, 16),
             new Column('Base HT', ColumnKind::Amount),
             new Column('TVA', ColumnKind::Amount),
-            new Column('Encaissé pour un tiers', ColumnKind::Amount, 22),
         ]);
         foreach ($reports as $report) {
             foreach ($report->getSales() as $sale) {
-                $table->add([$report->getDay(), $report->getNumber(), 'B' === $sale['category'] ? 'Livraison de biens' : 'Prestation de services', $sale['rate'], Money::cents($sale['base']), Money::cents($sale['vat']), null]);
-            }
-            if (!$report->getCollectedForOthers()->isZero()) {
-                $table->add([$report->getDay(), $report->getNumber(), 'Hors chiffre d’affaires', null, null, null, $report->getCollectedForOthers()]);
+                $table->add([$report->getDay(), $report->getNumber(), 'B' === $sale['category'] ? 'Livraison de biens' : 'Prestation de services', $sale['rate'], Money::cents($sale['base']), Money::cents($sale['vat'])]);
             }
         }
 
