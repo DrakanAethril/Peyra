@@ -49,7 +49,10 @@ final readonly class DeletedDossierListener
     {
         $dossier = $request->attributes->get('dossier');
         if ($dossier instanceof Dossier) {
-            return ['dossier', (int) $dossier->getId()];
+            // Its number is forgotten once the request itself deleted it, even when that is then undone: nobody else did.
+            $id = $dossier->getId();
+
+            return [null === $id ? null : 'dossier', $id ?? 0];
         }
         if (1 !== preg_match('#^/teacher/('.implode('|', array_keys(self::PAGES)).')/(\d+)(?:/|$)#', $request->getPathInfo(), $found)) {
             return [null, 0];
@@ -76,10 +79,23 @@ final readonly class DeletedDossierListener
         if (null === $table) {
             return false;
         }
+        $this->undo();
         try {
             return false === $this->connection->fetchOne(\sprintf('SELECT id FROM %s WHERE id = ? LOCK IN SHARE MODE WAIT 10', $table), [$id]);
         } catch (DatabaseError) {
             return false; // the database itself does not answer: the first failure is the one to tell
+        }
+    }
+
+    /** What the request deleted in a transaction it left open is not gone: the read is made outside any. */
+    private function undo(): void
+    {
+        while ($this->connection->isTransactionActive()) {
+            try {
+                $this->connection->rollBack();
+            } catch (DatabaseError) {
+                $this->connection->close(); // the database gave it up itself
+            }
         }
     }
 }

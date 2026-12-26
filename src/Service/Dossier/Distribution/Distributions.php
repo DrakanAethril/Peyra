@@ -36,6 +36,7 @@ use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\TransactionIsolationLevel;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityNotFoundException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\SharedLockInterface;
@@ -336,18 +337,25 @@ final readonly class Distributions
      * what a student sends waits for the end, then finds it gone; and each statement reads what is committed, or MariaDB
      * would refuse to delete a row changed since the transaction's first reading. What the database gives up all the same
      * leaves everything as it was, and is made again (TransactionRetry). The files cannot roll back: they go afterwards.
+     *
+     * @throws EntityNotFoundException when somebody withdrew it meanwhile: the trail has their line, and no second one
      */
     private function withdrawWhole(int $id, User|string $by): ?string
     {
         $this->connection->setTransactionIsolation(TransactionIsolationLevel::READ_COMMITTED);
         $this->connection->beginTransaction();
         try {
-            $distribution = $this->distributions->find($id);
-            $refusal = null === $distribution ? null : $this->hold($distribution);
-            if (null === $distribution || null !== $refusal) {
+            // Its row first: a mission given meanwhile waits, and the one in memory may have been withdrawn since it was read.
+            $there = false !== $this->connection->fetchOne('SELECT id FROM distribution WHERE id = ? FOR UPDATE WAIT '.self::WAIT, [$id], [ParameterType::INTEGER]);
+            $distribution = $there ? $this->distributions->find($id) : null;
+            if (null === $distribution) {
+                throw EntityNotFoundException::fromClassNameAndIdentifier(Distribution::class, ['id' => (string) $id]); // a 404 (DeletedDossierListener)
+            }
+            $refusal = $this->hold($distribution);
+            if (null !== $refusal) {
                 $this->rollBack();
 
-                return $refusal; // null: somebody withdrew it meanwhile
+                return $refusal;
             }
             // The person was read before the attempts: read again, an attempt given up forgets everybody.
             $actor = $by instanceof User ? $this->users->find($by->getId()) ?? throw new \LogicException('The person withdrawing.') : $by;
@@ -371,7 +379,7 @@ final readonly class Distributions
             try {
                 $this->eraser->deleteFilesOf($dossier);
             } catch (\Throwable $failure) {
-                // The distribution is withdrawn: files left behind are swept later (OrphanFiles).
+                // The distribution is withdrawn: files left behind harm nobody (OrphanFiles lists them).
                 $this->logger->error('Les fichiers d’un dossier retiré sont encore dans le stockage.', ['dossier' => $dossier, 'exception' => $failure]);
             }
         }

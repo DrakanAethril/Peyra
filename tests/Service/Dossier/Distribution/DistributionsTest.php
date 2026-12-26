@@ -41,6 +41,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\PDO\Exception as PdoDriverException;
 use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -274,6 +275,20 @@ final class DistributionsTest extends KernelTestCase
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM dossier WHERE id IN ('.implode(',', $ids).')'));
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM audit_event WHERE action = ?', AuditAction::DistributionWithdrawn->value));
         self::assertSame([], array_merge(...array_map($files->keys(...), $ids)));
+    }
+
+    /** Withdrawn from another tab once this request had read it (review 15.R): a 404, and the trail keeps the one true line. */
+    public function testAWithdrawalOfWhatSomebodyWithdrewMeanwhileSaysNothingMoreInTheTrail(): void
+    {
+        $distribution = $this->reloadDistribution($this->launch(DistributionChoices::first()));
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM distribution WHERE id = ?', [$distribution->getId()]);
+
+        try {
+            self::getContainer()->get(Distributions::class)->withdraw($distribution, $distribution->getTitle(), $this->reloadedTeacher());
+            self::fail('It is said.');
+        } catch (EntityNotFoundException) {
+            self::assertSame(0, $this->rows('SELECT COUNT(*) FROM audit_event WHERE action = ?', AuditAction::DistributionWithdrawn->value));
+        }
     }
 
     /** The database refuses the dossier's deletion, once. */
