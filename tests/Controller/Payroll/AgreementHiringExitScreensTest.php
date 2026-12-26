@@ -118,8 +118,8 @@ final class AgreementHiringExitScreensTest extends WebTestCase
             ]);
         });
         $text = (string) preg_replace('/\s+/u', ' ', strip_tags($html));
-        self::assertStringContainsString('relève de la convention collective', $text);
-        self::assertStringContainsString('(IDCC 3222)', $text);
+        // Each name of the catalogue inside its sentence, no word twice (15.R).
+        self::assertStringContainsString('relève de la convention collective nationale des menuiseries, charpentes et constructions industrialisées et portes planes (IDCC 3222) : le salarié est classé au niveau 3, échelon 2, catégorie ouvriers et employés.', $text);
         self::assertStringContainsString('Cette période est renouvelable une fois, d’un commun accord, pour une durée au plus égale à 1 mois', $text);
         self::assertStringNotContainsString('Aucune convention collective n’est appliquée', $text);
     }

@@ -357,6 +357,15 @@ class DossierBuildChunk
         return DossierBuildChunkState::Installed === $this->state && null === $this->printRequestedAt && null !== $this->printFailures;
     }
 
+    /** Published without the pièces it still prints, as its author accepted (DossierBuilds::publish()): nothing is printed in a published template. */
+    public function stopPrint(): void
+    {
+        if ($this->isPrinting()) {
+            $this->printRequestedAt = null;
+            $this->printFailures ??= 0;
+        }
+    }
+
     /** « Réessayer l'impression »: the tries start again from nothing. */
     public function retryPrint(\DateTimeImmutable $at): void
     {

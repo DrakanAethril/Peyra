@@ -81,7 +81,8 @@
                 <form method="post" action="{{ path('app_mission_assignments', {id: mission.id}) }}" class="px-stack" novalidate data-controller="focus-error">
                     <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
                     <div class="px-fieldgrid">
-                        <twig:Px:Field id="distribution" label="Distribution" :required="true" :error="errors.distribution ?? null">
+                        {# The whole row: its class and date, at the end of the label, are what tells two apart (step 15.R). #}
+                        <twig:Px:Field id="distribution" label="Distribution" class="px-fieldgrid__full" :required="true" :error="errors.distribution ?? null">
                             <twig:Px:Select id="distribution" placeholder="Choisir une distribution…" :options="distribution_options" value="{{ form.distribution }}" :required="true" :error="errors.distribution ?? null" autofocus/>
                         </twig:Px:Field>
                         <twig:Px:Field id="dueOn" label="À rendre le" :required="true" :error="errors.dueAt ?? null">

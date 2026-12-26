@@ -100,6 +100,7 @@ final readonly class DossierBuilds
         private BuildMissionQueries $queries,
         private BuiltMissions $builtMissions,
         private LockFactory $locks,
+        private DossierBuildPrinting $printing,
     ) {
     }
 
@@ -404,6 +405,7 @@ final readonly class DossierBuilds
             $parties,
             $employees,
             DossierBuildState::ToReview === $build->getState(),
+            $this->printing->missing($build),
         );
     }
 
@@ -411,10 +413,11 @@ final readonly class DossierBuilds
      * « Publier » (conception § 17.5.7): a green check and both answers of the teacher's attestation; the template becomes
      * an ordinary one, its step points deleted (the trail says so). The same door for the screen and the connector. The
      * attestation reads « ses corrigés » too: the answer keys its missions recorded wait for no other review (step 10.16b).
+     * Pièces not printed ask for a third answer, and are then printed no more (15.R).
      *
      * @throws DossierBuildRefused naming what is missing
      */
-    public function publish(User $author, DossierBuild $build, bool $reviewed, bool $noRealData, ?int $connectionId, \DateTimeImmutable $now): void
+    public function publish(User $author, DossierBuild $build, bool $reviewed, bool $noRealData, ?int $connectionId, \DateTimeImmutable $now, bool $withoutPieces = false): void
     {
         $this->expectAuthor($author, $build);
         $missing = [];
@@ -427,6 +430,10 @@ final readonly class DossierBuilds
         if (!$noRealData) {
             $missing[] = 'l’attestation « '.BuildPublication::NO_REAL_DATA.' »';
         }
+        $unprinted = $this->printing->missing($build);
+        if ([] !== $unprinted && !$withoutPieces) {
+            $missing[] = 'l’attestation « '.BuildPublication::without($unprinted).' », ou leur impression';
+        }
         if ([] !== $missing) {
             throw new DossierBuildRefused('La publication demande '.implode(', ', $missing).'.');
         }
@@ -434,16 +441,18 @@ final readonly class DossierBuilds
         $points = $this->restorePoints->findBy(['dossier' => $template, 'origin' => RestorePointOrigin::BuildStep]);
         foreach ($this->chunks->findByBuild($build) as $chunk) {
             $chunk->forgetStepPoint();
+            $chunk->stopPrint();
         }
         $build->publish();
         foreach ($this->chunks->findByBuild($build) as $chunk) {
             $this->builtMissions->reviewPublished($chunk->getMissions(), $author, $now);
         }
         $this->auditTrail->inDossier($template, AuditAction::BuildPublished, $author, \sprintf(
-            'Construction publiée %s, attestation de l’enseignant : « %s », « %s » ; %d %s supprimés',
+            'Construction publiée %s, attestation de l’enseignant : « %s », « %s »%s ; %d %s supprimés',
             self::via($connectionId),
             BuildPublication::REVIEWED,
             BuildPublication::NO_REAL_DATA,
+            [] === $unprinted ? '' : ', « '.BuildPublication::without($unprinted).' »',
             \count($points),
             \count($points) > 1 ? 'points d’étape' : 'point d’étape',
         ), ['build' => $build->getId(), 'connection' => $connectionId, 'points' => \count($points)]);

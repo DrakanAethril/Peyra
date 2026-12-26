@@ -26,7 +26,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * The page of a construction « Avec Claude » (conception § 17.6, step 10.14): where it stands, the chunks Claude sent and
  * the refusals Peyra noted, what Peyra computed month by month, the plausibility report and the automatic check, and the
  * gestures the connector does not make for the teacher - « Ouvrir le dossier », « Terminer et contrôler », « Relancer le
- * contrôle », « Publier » (the two attestations), « Abandonner » (the title typed), « Revenir avant ce morceau »,
+ * contrôle », « Publier » (the attestations), « Abandonner » (the title typed), « Revenir avant ce morceau »,
  * « Réessayer l'impression » (the screen's alone, step 15.2). Every gesture is DossierBuilds' own door, the one the
  * connector calls; the construction is its author's alone (DossierBuildVoter, a 404 for anybody else, administrators
  * included). The page asks again every two seconds while something installs, prints or is checked; each asking runs a few
@@ -110,7 +110,7 @@ final class BuildController extends AbstractController
         $this->token($build, $request);
         $attested = array_map(\strval(...), $request->request->all('attest'));
         try {
-            $builds->publish($me, $build, \in_array('reviewed', $attested, true), \in_array('noRealData', $attested, true), null, $clock->now());
+            $builds->publish($me, $build, \in_array('reviewed', $attested, true), \in_array('noRealData', $attested, true), null, $clock->now(), \in_array('withoutPieces', $attested, true));
         } catch (DossierBuildRefused $refused) {
             return $this->page($build, $progress, $builds, $queue, $refused->getMessage());
         }

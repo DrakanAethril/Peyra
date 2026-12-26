@@ -75,7 +75,7 @@ final class CreateDossierPrompt implements McpPrompt
         5. **Un refus** nomme le premier défaut (chemin, code, message, correction) : rien n’a été écrit. Corrige ce seul point et renvoie le morceau entier.
         6. **Lis ce que Peyra a calculé** (`dossier_get`, vues `summary`, `month`, `report`) après chaque mois et tiens-en compte pour la suite : trésorerie, cibles du scénario.
         7. **Dans une conversation nouvelle**, reprends une construction par `template_list` (rayon `building`) puis `dossier_get` (vue `summary`) : Peyra dit ce qu’il attend.
-        8. Quand tout est envoyé, `dossier_finish`, puis donne à l’enseignant le lien du dossier pour qu’il le relise. Tu ne publies qu’avec ses deux « oui » (`dossier_publish`, d’abord en `dryRun`).
+        8. Quand tout est envoyé, `dossier_finish`, puis donne à l’enseignant le lien du dossier pour qu’il le relise. Tu ne publies qu’avec ses « oui » (`dossier_publish`, d’abord en `dryRun`).
 
         Le catalogue du format, que `format_guide` sert aussi partie par partie :
 
