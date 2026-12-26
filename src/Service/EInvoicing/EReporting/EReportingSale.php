@@ -21,6 +21,9 @@ final readonly class EReportingSale
     /** A day of the till (« ticket Z », step 9D.B): no document of the sales module, no id. */
     public const string TILL = 'till';
 
+    /** The countries that mean « established in France »: none written, or FR. */
+    public const array DOMESTIC = ['', 'FR'];
+
     /**
      * @param list<VatLine>                                         $vatLines
      * @param list<array{rate: string, net: int, letter: ?string}> $lines
@@ -43,6 +46,6 @@ final readonly class EReportingSale
     /** Established in France: no country, or FR. */
     public function isDomestic(): bool
     {
-        return \in_array($this->country, ['', 'FR'], true);
+        return \in_array($this->country, self::DOMESTIC, true);
     }
 }

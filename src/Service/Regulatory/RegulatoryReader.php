@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Regulatory;
 
 use App\Entity\Dossier\Dossier;
+use App\Entity\Regulatory\RegulatoryValue;
 use App\Enum\Regulatory\RegulatoryOrigin;
 use App\Repository\Regulatory\RegulatoryValueRepository;
 
@@ -26,6 +27,27 @@ final readonly class RegulatoryReader
         return new DossierRegulatory($this, $dossier);
     }
 
+    /**
+     * What of($dossier)->at() reads for each dossier at its own date, in one query whatever the dossiers.
+     *
+     * @param list<Dossier> $dossiers
+     *
+     * @return array<int, RegulatorySnapshot> by dossier
+     */
+    public function onTheDatesOf(array $dossiers): array
+    {
+        if ([] === $dossiers) {
+            return [];
+        }
+        $rows = $this->values->findEffectiveOn(max(array_map(static fn (Dossier $dossier): \DateTimeImmutable => $dossier->getDossierDate(), $dossiers)));
+        $snapshots = [];
+        foreach ($dossiers as $dossier) {
+            $snapshots[(int) $dossier->getId()] = $this->of($dossier)->at($dossier->getDossierDate(), $rows);
+        }
+
+        return $snapshots;
+    }
+
     public function at(\DateTimeImmutable $day): RegulatorySnapshot
     {
         return $this->read($day);
@@ -36,12 +58,17 @@ final readonly class RegulatoryReader
      *
      * @param ?\DateTimeImmutable $notedOn the files' values that take effect after that day are left out, an administrator's never
      * @param list<string>        $without the keys left out whatever their day and their origin
+     * @param ?list<RegulatoryValue> $rows  the rows already read, in reading order, at least up to that day; null to read them
      */
-    public function read(\DateTimeImmutable $day, ?\DateTimeImmutable $notedOn = null, array $without = []): RegulatorySnapshot
+    public function read(\DateTimeImmutable $day, ?\DateTimeImmutable $notedOn = null, array $without = [], ?array $rows = null): RegulatorySnapshot
     {
         $inForce = [];
+        $until = $day->format('Y-m-d');
         // In reading order: for each key, the last row taking effect by that day is the one in force.
-        foreach ($this->values->findEffectiveOn($day) as $row) {
+        foreach ($rows ?? $this->values->findEffectiveOn($day) as $row) {
+            if ($row->getEffectiveFrom()->format('Y-m-d') > $until) {
+                continue;
+            }
             if (null === $notedOn || RegulatoryOrigin::Administrator === $row->getOrigin() || $row->getEffectiveFrom()->format('Y-m-d') <= $notedOn->format('Y-m-d')) {
                 $inForce[$row->getKey()] = $row;
             }

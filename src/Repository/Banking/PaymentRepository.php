@@ -56,7 +56,7 @@ final class PaymentRepository extends ServiceEntityRepository
     }
 
     /**
-     * The allocations already made on these invoices, by any payment.
+     * The allocations already made on these invoices, by any payment, each with its payment.
      *
      * @param list<int> $entryIds
      *
@@ -69,7 +69,7 @@ final class PaymentRepository extends ServiceEntityRepository
         }
 
         return $this->getEntityManager()->createQueryBuilder()
-            ->select('a')->from(PaymentAllocation::class, 'a')
+            ->select('a', 'p')->from(PaymentAllocation::class, 'a')->join('a.payment', 'p')
             ->andWhere('IDENTITY(a.invoice) IN (:ids)')->setParameter('ids', $entryIds)
             ->orderBy('a.id', 'ASC')
             ->getQuery()->getResult();

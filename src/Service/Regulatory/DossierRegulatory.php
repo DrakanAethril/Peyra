@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Regulatory;
 
 use App\Entity\Dossier\Dossier;
+use App\Entity\Regulatory\RegulatoryValue;
 use App\Service\Payroll\Engine\ShortContractAllowance;
 
 /**
@@ -25,7 +26,8 @@ final readonly class DossierRegulatory
     {
     }
 
-    public function at(\DateTimeImmutable $day): RegulatorySnapshot
+    /** @param ?list<RegulatoryValue> $rows the rows already read (RegulatoryReader::onTheDatesOf() alone); null to read them */
+    public function at(\DateTimeImmutable $day, ?array $rows = null): RegulatorySnapshot
     {
         $noted = $this->dossier->getRegulatoryAsOf();
 
@@ -33,6 +35,7 @@ final readonly class DossierRegulatory
             $day,
             $this->dossier->keepsNotedRegulatoryValuesOn($day) ? $noted : null,
             null === $noted || $day->format('Y') > $noted->format('Y') ? [] : array_keys(array_filter(self::LEARNT, static fn (string $learnt): bool => $learnt > $noted->format('Y-m-d'))),
+            $rows,
         );
     }
 }

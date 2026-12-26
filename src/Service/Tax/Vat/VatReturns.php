@@ -43,6 +43,26 @@ final readonly class VatReturns
     }
 
     /**
+     * The same of several dossiers, in one query.
+     *
+     * @param list<Dossier> $dossiers
+     *
+     * @return array<int, VatSettings> by dossier
+     */
+    public function settingsByDossier(array $dossiers): array
+    {
+        $settings = [];
+        foreach ($dossiers as $dossier) {
+            $settings[(int) $dossier->getId()] = new VatSettings($dossier);
+        }
+        foreach ([] === $dossiers ? [] : $this->settings->findBy(['dossier' => $dossiers]) as $row) {
+            $settings[(int) $row->getDossier()->getId()] = $row;
+        }
+
+        return $settings;
+    }
+
+    /**
      * @return array<string, string> field => fault; empty when saved
      */
     public function saveSettings(Dossier $dossier, VatRegime $regime, bool $servicesOnDebits, string $coefficient, User $actor): array
