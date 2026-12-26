@@ -422,9 +422,9 @@
         }
     }
 
-    /* In a dossier the search gives way first, then the dossier's name: the date, the teacher's « ? » (step 11.1) and the
-       avatar stay in a narrow window for whoever is there (step 12.2). */
-    .px-topbar:has(.px-datechip) {
+    /* The search gives way first, then a dossier's name: the date, « Espace enseignant » (step 15.2), the « ? » (step 11.1)
+       and the avatar stay in a narrow window for whoever is there (step 12.2). */
+    .px-topbar:has(.px-datechip, .px-topbar__end > .px-chip--role) {
         & > .px-cmdk-trigger {
             flex-shrink: 100;
             min-width: calc(var(--px-icon) + 2 * var(--px-space-10) + 2px);
@@ -533,10 +533,13 @@
         overflow: hidden;
     }
 
+    /* A key that does not fit goes whole, onto a second line nobody sees: never half a word (step 15.2). */
     .px-statusbar__keys {
         display: flex;
-        align-items: center;
-        gap: var(--px-space-12);
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        column-gap: var(--px-space-12);
+        height: calc(var(--px-statusbar-h) - 1px);
         min-width: 0;
         margin-inline-start: auto;
         overflow: hidden;
@@ -545,6 +548,7 @@
             display: inline-flex;
             align-items: center;
             gap: var(--px-space-4);
+            height: 100%;
         }
     }
 
@@ -748,10 +752,12 @@
 }
 
 /* The shell shows or hides some components by width; those rules must outrank the components' own
-   display, hence this later layer. Under 1024 px the keys leave the status bar (design-ui.md § 3.5). */
+   display, hence this later layer. Under 1024 px the keys leave the status bar (design-ui.md § 3.5),
+   and the search's leaves it to « Espace enseignant » (step 15.2). */
 @layer px.utilities {
     @media (max-width: 1023.98px) {
-        .px-statusbar__keys {
+        .px-statusbar__keys,
+        .px-cmdk-trigger kbd {
             display: none;
         }
     }

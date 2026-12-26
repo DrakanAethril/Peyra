@@ -152,8 +152,13 @@ final class PayslipScreensTest extends WebTestCase
         $client->request('POST', $payslip, $values + ['remove' => '2200']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'La rubrique 2200 · Vieillesse plafonnée est due');
-        $client->request('POST', $payslip, $values + ['remove' => '1010']);
+        self::assertSame(['2200'], self::focusedLines($client->getCrawler()), 'Refused, the focus stays on its line.');
+        // The focus goes to the line beside the one removed (step 15.2), which the page names.
+        $client->request('POST', $payslip, $values + ['remove' => '1010', 'line' => '1000']);
+        self::assertResponseRedirects($payslip.'?line=1000');
         $crawler = $client->followRedirect();
+        self::assertSame(['1000'], self::focusedLines($crawler));
+        self::assertCount(0, $crawler->filter('#payslip-elements [autofocus]'), 'No longer the first element of the month.');
         self::assertSame('251994', $this->gross($crawler->filter('tr.px-table__subtotal')->first()->text()));
         self::assertCount(0, $crawler->filter('tr[data-code="1010"]'));
 
@@ -204,6 +209,12 @@ final class PayslipScreensTest extends WebTestCase
      * Step 12.2: the header of a validated payslip keeps the job, the status and the classification of its validation when
      * the fiche is corrected afterwards. A payslip validated before that step froze none of them: it still reads the fiche.
      */
+    /** @return list<?string> the lines of the payslip that take the focus when the page opens, or hold the cell that does */
+    private static function focusedLines(Crawler $page): array
+    {
+        return $page->filter('tr[data-code]')->reduce(static fn (Crawler $line): bool => null !== $line->attr('autofocus') || $line->filter('[autofocus]')->count() > 0)->each(static fn (Crawler $line): ?string => $line->attr('data-code'));
+    }
+
     public function testTheHeaderOfAValidatedPayslipIsFrozen(): void
     {
         [$client, $dossier] = $this->school();

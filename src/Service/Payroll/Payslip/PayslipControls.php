@@ -81,8 +81,8 @@ final readonly class PayslipControls
             // The SMIC is published to the cent, its monthly amount for 151 2/3 hours: 1 823,03 € ÷ 151,67 h gives
             // 12,0197 €, which is the SMIC of 12,02 € and not under it. The rate is compared once rounded to the cent.
             $items[] = $hourlyRate->toScale(2, RoundingMode::HalfUp)->compareTo($smicHourly) >= 0
-                ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire horaire de %s € au moins égal au SMIC (%s €)', FrenchFormat::number($hourlyRate), FrenchFormat::number($smicHourly))]
-                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire horaire de %s € sous le SMIC (%s €) : à revoir dans la fiche du salarié', FrenchFormat::number($hourlyRate), FrenchFormat::number($smicHourly))];
+                ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire horaire de %s € au moins égal au SMIC (%s €)', FrenchFormat::unitAmount($hourlyRate), FrenchFormat::unitAmount($smicHourly))]
+                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire horaire de %s € sous le SMIC (%s €) : à revoir dans la fiche du salarié', FrenchFormat::unitAmount($hourlyRate), FrenchFormat::unitAmount($smicHourly))];
         }
         if (null !== $agreementMinimum) {
             // What the base salary is compared with: the structural overtime at its rate (1979), or the paid break (2216).
