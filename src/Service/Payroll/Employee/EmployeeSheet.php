@@ -20,6 +20,7 @@ use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\AgreementTrialPeriod;
+use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
 use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Exit\ExitDraft;
@@ -157,7 +158,7 @@ final readonly class EmployeeSheet
         }
         $termsFrom = null === $agreement ? null : DateValue::parse($draft->termsFrom);
         $terms = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom));
-        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $terms?->workingTimeForfaits(), $terms?->overtimeBands()?->legalFullTime($collectiveHours), self::forfaitDaysOf($agreement, $regulatoryAt));
+        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $terms?->workingTimeForfaits(), (null === $termsFrom ? null : self::overtimeBandsOf($agreement, $regulatoryAt, $termsFrom))?->legalFullTime($collectiveHours), self::forfaitDaysOf($agreement, $regulatoryAt));
         if (null !== $fields && $agreementFaults && null !== ($fault = self::trialPeriodFaultOf($agreement, $regulatoryAt, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
@@ -262,10 +263,24 @@ final readonly class EmployeeSheet
     /** The monthly hours of a full time at the legal duration on that day, where the establishment's collective time is longer (step 9D.2). */
     public function legalFullTime(Dossier $dossier, \DateTimeImmutable $day): ?string
     {
-        $establishment = $this->establishments->findOfDossier($dossier);
-        $agreement = $establishment?->getAgreement();
+        return $this->overtimeBands($dossier, $day)?->legalFullTime($this->establishments->findOfDossier($dossier)?->getMonthlyHours());
+    }
 
-        return null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->overtimeBands()?->legalFullTime($establishment->getMonthlyHours());
+    /** What the agreement says of the collective time, for terms that begin on that day. */
+    public function overtimeBands(Dossier $dossier, \DateTimeImmutable $day): ?OvertimeBandsClause
+    {
+        return self::overtimeBandsOf($this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->of($dossier)->at(...), $day);
+    }
+
+    /**
+     * In force on that day, else in the latest version Peyra knows (step 15.1): terms older than the clause (1979, 1 April 2007) go
+     * on under it, and the legal full time is one there too. What the month pays reads the clause of the month, never this.
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     */
+    private static function overtimeBandsOf(?CollectiveAgreement $agreement, \Closure $regulatoryAt, \DateTimeImmutable $day): ?OvertimeBandsClause
+    {
+        return null === $agreement ? null : AgreementTerms::at($agreement, $regulatoryAt($day))->overtimeBands() ?? AgreementTerms::at($agreement, $regulatoryAt(new \DateTimeImmutable('2999-12-31')))->overtimeBands();
     }
 
     /**
