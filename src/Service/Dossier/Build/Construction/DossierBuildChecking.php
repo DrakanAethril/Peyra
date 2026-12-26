@@ -23,7 +23,8 @@ use Symfony\Component\Lock\LockFactory;
  * lock, once its pièces are printed: the check (DossierBuildCheck) in its rehearsal, then the result kept on the
  * construction, which goes « À relire » when green, « À corriger » otherwise. A check that stops on an error of Peyra's
  * - the rehearsal's transaction escaped, a fact unreadable - is kept as one red line and logged: the construction goes
- * « À corriger » rather than stay « Contrôle en cours », run again every minute (step 10.R1).
+ * « À corriger » rather than stay « Contrôle en cours », run again every minute (step 10.R1). Pièces Peyra stopped trying to
+ * print (step 15.2) are named on a line that stays green: nothing the author corrects in the dossier would print them.
  */
 final readonly class DossierBuildChecking
 {
@@ -32,6 +33,7 @@ final readonly class DossierBuildChecking
         private ManagerRegistry $registry,
         private DossierBuildChunkRepository $chunks,
         private DossierBuildCheck $check,
+        private DossierBuildPrinting $printing,
         private AuditTrail $auditTrail,
         private LoggerInterface $logger,
     ) {
@@ -51,7 +53,11 @@ final readonly class DossierBuildChecking
             }
             $level = $this->manager()->getConnection()->getTransactionNestingLevel();
             try {
+                $unprinted = $this->unprinted($build);
                 $result = $this->check->check($build, $now);
+                if (null !== $unprinted) {
+                    $result = new BuildCheckResult([...$result->lines, $unprinted], $result->checkedAt);
+                }
             } catch (\Throwable $exception) {
                 $this->logger->error('Construction {build}: the automatic check stopped: {message}', ['build' => $buildId, 'message' => $exception->getMessage(), 'exception' => $exception]);
                 $this->recover($level);
@@ -73,6 +79,22 @@ final readonly class DossierBuildChecking
     public static function stopped(\Throwable $exception, \DateTimeImmutable $now): BuildCheckResult
     {
         return new BuildCheckResult([new BuildCheckLine('CHECK', 'Contrôle automatique', ['Le contrôle s’est arrêté sur une erreur de Peyra : '.$exception->getMessage()], 'Relancez le contrôle ; si l’erreur revient, signalez-la.')], $now);
+    }
+
+    private function unprinted(DossierBuild $build): ?BuildCheckLine
+    {
+        $numbers = [];
+        foreach ($this->chunks->findInstalled($build) as $chunk) {
+            if ($chunk->isPrintStopped()) {
+                $numbers = [...$numbers, ...$this->printing->waiting($chunk)];
+            }
+        }
+        if ([] === $numbers) {
+            return null;
+        }
+        $more = \count($numbers) - 5;
+
+        return new BuildCheckLine('PIECES', 'Pièces', [], \sprintf('%d %s, leurs écritures sont là : %s%s. « Réessayer l’impression » avant de publier.', \count($numbers), 1 === \count($numbers) ? 'pièce non imprimée' : 'pièces non imprimées', implode(', ', \array_slice($numbers, 0, 5)), $more > 0 ? \sprintf(' et %d autres', $more) : ''));
     }
 
     private function recover(int $level): void

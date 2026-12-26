@@ -364,6 +364,24 @@ final readonly class DossierBuilds
     }
 
     /**
+     * « Réessayer l'impression » (step 15.2): the pièces Peyra stopped trying to print are tried again in the background.
+     *
+     * @throws DossierBuildRefused when no printing is stopped, or once the template is published
+     */
+    public function retryPrint(User $author, DossierBuild $build, \DateTimeImmutable $now): void
+    {
+        $this->expectAuthor($author, $build);
+        $stopped = DossierBuildState::Published === $build->getState() ? [] : array_filter($this->chunks->findInstalled($build), static fn (DossierBuildChunk $chunk): bool => $chunk->isPrintStopped());
+        if ([] === $stopped) {
+            throw new DossierBuildRefused('Aucune impression n’est arrêtée sur cette construction.');
+        }
+        foreach ($stopped as $chunk) {
+            $chunk->retryPrint($now);
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
      * What « Publier » shows before the teacher attests (the screen, and `dossier_publish` in `dryRun`): the check, the
      * plausibility report, and the names written in the template - the company, its third parties, its employees - to
      * read again for anything real.
