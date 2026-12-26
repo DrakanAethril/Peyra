@@ -14,7 +14,8 @@ use Symfony\Contracts\Cache\CacheInterface;
 /**
  * Every recurring task of Peyra, in one place, consumed by the `worker` service
  * (`messenger:consume scheduler_default`). Nothing scheduled ever deletes a dossier, an account or
- * an enrolment; the one purge, the Claude connector's, deletes expired OAuth secrets only.
+ * an enrolment; the two purges are the Claude connector's, expired OAuth secrets only, and the storage's, files whose
+ * dossier does not exist.
  */
 #[AsSchedule('default')]
 final class PeyraSchedule implements ScheduleProviderInterface
@@ -48,6 +49,8 @@ final class PeyraSchedule implements ScheduleProviderInterface
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:mission:advance')))
             // The Claude connector's codes and tokens expired for 30 days, and the clients nobody
             // consented to (lot 10, step 10.11): no dossier, no account, no enrolment.
-            ->add(RecurringMessage::every('1 day', new RunCommandMessage('app:connector:purge'), from: new \DateTimeImmutable('04:17', new \DateTimeZone('Europe/Paris'))));
+            ->add(RecurringMessage::every('1 day', new RunCommandMessage('app:connector:purge'), from: new \DateTimeImmutable('04:17', new \DateTimeZone('Europe/Paris'))))
+            // The files left under the number of a dossier that does not exist, for more than 30 days (step 15.2).
+            ->add(RecurringMessage::every('1 day', new RunCommandMessage('app:storage:sweep'), from: new \DateTimeImmutable('04:47', new \DateTimeZone('Europe/Paris'))));
     }
 }

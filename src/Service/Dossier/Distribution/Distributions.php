@@ -371,7 +371,7 @@ final readonly class Distributions
             try {
                 $this->eraser->deleteFilesOf($dossier);
             } catch (\Throwable $failure) {
-                // The distribution is withdrawn: files left behind are swept later (App\Service\Shared\Storage\OrphanFiles).
+                // The distribution is withdrawn: files left behind are swept later (OrphanFiles).
                 $this->logger->error('Les fichiers d’un dossier retiré sont encore dans le stockage.', ['dossier' => $dossier, 'exception' => $failure]);
             }
         }

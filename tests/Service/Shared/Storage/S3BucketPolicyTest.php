@@ -53,7 +53,7 @@ final class S3BucketPolicyTest extends TestCase
     ];
 
     /** The public methods of DossierFiles this test plays; one more fails the test until played. */
-    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'dossiers', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'sweepArchives', 'deleteArchives'];
+    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'dates', 'dossiers', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'sweepArchives', 'deleteArchives'];
 
     /** @var list<array{operation: string, key: ?string, prefix: ?string, copySource: ?string, acl: ?string, aclHeader: string}> */
     private array $sent = [];
@@ -183,6 +183,7 @@ final class S3BucketPolicyTest extends TestCase
         $files->size(7, $key);
         self::assertSame(['dossiers/7/pieces/0123456789abcdef0123456789abcdef.pdf' => 'dossiers/8/pieces/0123456789abcdef0123456789abcdef.pdf'], $files->copyAll(7, 8));
         self::assertSame(['dossiers/7/pieces/0123456789abcdef0123456789abcdef.pdf'], $files->keys(7));
+        self::assertSame(['dossiers/7/pieces/0123456789abcdef0123456789abcdef.pdf' => new \DateTimeImmutable('2026-01-15T10:00:00Z')->getTimestamp()], $files->dates(7), 'The sweep keeps every file whose age S3 does not say.');
         $files->deleteKeys(8, ['dossiers/8/pieces/0123456789abcdef0123456789abcdef.pdf']);
         self::assertSame(1, $files->deleteAll(7));
         self::assertSame([7], $files->dossiers());
