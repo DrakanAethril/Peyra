@@ -27,8 +27,17 @@ use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Exam\ExamLocks;
 use App\Service\Mission\Preparation\MissionPreparationBook;
+use App\Service\Shared\Background\TransactionRetry;
+use App\Service\Shared\Storage\StorageGate;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DatabaseError;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\TransactionIsolationLevel;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityNotFoundException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\SharedLockInterface;
 
@@ -50,6 +59,9 @@ final readonly class Distributions
 
     public const string COPY_FAILURE = 'La copie de ce dossier n’a pas pu être faite : rien n’en a été gardé. Relancez-la.';
 
+    /** How long a withdrawal waits for a dossier somebody is writing in, in seconds. */
+    private const int WAIT = 10;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Connection $connection,
@@ -67,6 +79,9 @@ final readonly class Distributions
         private ExamLocks $exams,
         private MissionPreparationBook $preparations,
         private MissionPreparationRepository $pending,
+        private TransactionRetry $retry,
+        private StorageGate $gate,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -291,41 +306,137 @@ final readonly class Distributions
         if (trim($typed) !== $distribution->getTitle()) {
             return \sprintf('Tapez « %s » pour retirer cette distribution.', $distribution->getTitle());
         }
-        $copies = $this->copies->findByDistribution($distribution);
+        $id = (int) $distribution->getId();
         /** @var list<SharedLockInterface> $held */
         $held = [];
         try {
-            foreach ($copies as $copy) {
+            foreach ($this->copies->findByDistribution($distribution) as $copy) {
                 $lock = $this->locks->createLock(self::lockName($copy->getId() ?? 0));
                 if (!$lock->acquire()) {
                     return 'Un dossier de cette distribution est en cours de copie : réessayez dans un instant.';
                 }
                 $held[] = $lock;
             }
-            $dossiers = array_values(array_filter(array_map(static fn (DistributionCopy $copy): ?Dossier => $copy->getDossier(), $copies)));
-            $this->auditTrail->record(AuditAction::DistributionWithdrawn, $by, 'distribution', (string) $distribution->getId(), \sprintf(
-                'Distribution de « %s » en %s retirée : %d %s',
-                $distribution->getTitle(),
-                $distribution->getSchoolClass()->getLabel(),
-                \count($dossiers),
-                \count($dossiers) > 1 ? 'dossiers supprimés' : 'dossier supprimé',
-            ), ['dossiers' => array_map(static fn (Dossier $dossier): ?int => $dossier->getId(), $dossiers)]);
-            $this->entityManager->flush();
-            // The copies name the dossiers about to go: the database forgets them (SET NULL), the
-            // unit of work must not hold them any more.
-            foreach ($copies as $copy) {
-                $this->entityManager->detach($copy);
-            }
-            foreach ($dossiers as $dossier) {
-                $this->eraser->deleteDossier($dossier);
-            }
-            $this->entityManager->remove($distribution);
-            $this->entityManager->flush();
+            if ($this->connection->isTransactionActive()) {
+                // A release's deletion (App\Service\Dossier\Release\FormerVersionDeletion): it holds the dossiers, their files and the retries.
+                $this->delete($distribution, $by);
 
-            return null;
+                return null;
+            }
+
+            return $this->retry->run(fn (): ?string => $this->withdrawWhole($id, $by));
         } finally {
             foreach ($held as $lock) {
                 $lock->release();
+            }
+        }
+    }
+
+    /**
+     * The whole withdrawal in one transaction, while the class may be typing (step 15.2): every dossier is locked first, so
+     * what a student sends waits for the end, then finds it gone; and each statement reads what is committed, or MariaDB
+     * would refuse to delete a row changed since the transaction's first reading. What the database gives up all the same
+     * leaves everything as it was, and is made again (TransactionRetry). The files cannot roll back: they go afterwards.
+     *
+     * @throws EntityNotFoundException when somebody withdrew it meanwhile: the trail has their line, and no second one
+     */
+    private function withdrawWhole(int $id, User|string $by): ?string
+    {
+        $this->connection->setTransactionIsolation(TransactionIsolationLevel::READ_COMMITTED);
+        $this->connection->beginTransaction();
+        try {
+            // Its row first: a mission given meanwhile waits, and the one in memory may have been withdrawn since it was read.
+            $there = false !== $this->connection->fetchOne('SELECT id FROM distribution WHERE id = ? FOR UPDATE WAIT '.self::WAIT, [$id], [ParameterType::INTEGER]);
+            $distribution = $there ? $this->distributions->find($id) : null;
+            if (null === $distribution) {
+                throw EntityNotFoundException::fromClassNameAndIdentifier(Distribution::class, ['id' => (string) $id]); // a 404 (DeletedDossierListener)
+            }
+            $refusal = $this->hold($distribution);
+            if (null !== $refusal) {
+                $this->rollBack();
+
+                return $refusal;
+            }
+            // The person was read before the attempts: read again, an attempt given up forgets everybody.
+            $actor = $by instanceof User ? $this->users->find($by->getId()) ?? throw new \LogicException('The person withdrawing.') : $by;
+            $files = $this->gate->holdingDeletionsBack(fn () => $this->delete($distribution, $actor));
+            $this->connection->commit();
+        } catch (LockWaitTimeoutException) {
+            $this->rollBack();
+
+            return 'Un dossier de cette distribution est au travail : réessayez dans un instant.';
+        } catch (\Throwable $failure) {
+            $this->rollBack();
+            throw $failure;
+        } finally {
+            try {
+                $this->connection->setTransactionIsolation(TransactionIsolationLevel::REPEATABLE_READ);
+            } catch (DatabaseError) {
+                // a lost connection: the next one opens at the default level
+            }
+        }
+        foreach ($files as $dossier) {
+            try {
+                $this->eraser->deleteFilesOf($dossier);
+            } catch (\Throwable $failure) {
+                // The distribution is withdrawn: files left behind harm nobody (OrphanFiles lists them).
+                $this->logger->error('Les fichiers d’un dossier retiré sont encore dans le stockage.', ['dossier' => $dossier, 'exception' => $failure]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Locks what goes - the dossiers, their restore points' and Sage deposits' -, then asks the exam again: its candidates are
+     * locked too, a start given meanwhile is seen, or finds no candidate any more.
+     */
+    private function hold(Distribution $distribution): ?string
+    {
+        $ids = array_map(static fn (DistributionCopy $copy): ?int => $copy->getDossier()?->getId(), $this->copies->findAsTheyStand($distribution));
+        $ids = array_values(array_filter($ids, is_int(...)));
+        $this->connection->fetchFirstColumn('SELECT id FROM dossier WHERE id IN (?) ORDER BY id FOR UPDATE WAIT '.self::WAIT, [$ids], [ArrayParameterType::INTEGER]);
+        $this->connection->fetchFirstColumn(
+            'SELECT id FROM dossier WHERE id IN (SELECT snapshot_id FROM restore_point WHERE dossier_id IN (?) UNION SELECT deposit_dossier_id FROM sage_deposit WHERE copy_id IN (?)) ORDER BY id FOR UPDATE WAIT '.self::WAIT,
+            [$ids, $ids],
+            [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER],
+        );
+        $this->connection->fetchFirstColumn('SELECT c.id FROM exam_candidate c JOIN exam_session s ON s.id = c.session_id WHERE s.distribution_id = ? FOR UPDATE WAIT '.self::WAIT, [$distribution->getId()], [ParameterType::INTEGER]);
+
+        return $this->exams->distributionRefusal($distribution);
+    }
+
+    private function delete(Distribution $distribution, User|string $by): void
+    {
+        $copies = $this->copies->findAsTheyStand($distribution);
+        $dossiers = array_values(array_filter(array_map(static fn (DistributionCopy $copy): ?Dossier => $copy->getDossier(), $copies)));
+        $this->auditTrail->record(AuditAction::DistributionWithdrawn, $by, 'distribution', (string) $distribution->getId(), \sprintf(
+            'Distribution de « %s » en %s retirée : %d %s',
+            $distribution->getTitle(),
+            $distribution->getSchoolClass()->getLabel(),
+            \count($dossiers),
+            \count($dossiers) > 1 ? 'dossiers supprimés' : 'dossier supprimé',
+        ), ['dossiers' => array_map(static fn (Dossier $dossier): ?int => $dossier->getId(), $dossiers)]);
+        $this->entityManager->flush();
+        // The copies name the dossiers about to go: the database forgets them (SET NULL), the
+        // unit of work must not hold them any more.
+        foreach ($copies as $copy) {
+            $this->entityManager->detach($copy);
+        }
+        foreach ($dossiers as $dossier) {
+            $this->eraser->deleteDossier($dossier);
+        }
+        $this->entityManager->remove($distribution);
+        $this->entityManager->flush();
+    }
+
+    private function rollBack(): void
+    {
+        while ($this->connection->isTransactionActive()) {
+            try {
+                $this->connection->rollBack();
+            } catch (\Throwable) {
+                break; // a deadlock's victim: TransactionRetry closes the connection
             }
         }
     }

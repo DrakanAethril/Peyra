@@ -12,6 +12,7 @@ use App\Enum\Dossier\DossierKind;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
+use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -23,6 +24,9 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class TemplateDuplicator
 {
+    /** How long a copy waits for what another transaction holds, in seconds: a dossier being handed out takes less, a template being installed minutes. */
+    private const int WAIT = 5;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private DossierCopier $copier,
@@ -37,6 +41,7 @@ final readonly class TemplateDuplicator
         return mb_substr($template->getLibraryTitle(), 0, TemplateCards::TITLE_MAX - 9).' (copie)';
     }
 
+    /** @throws TemplateBusy when another transaction holds the tables (a template a release installs, step 9B.P), or the database gave this one up for it; the entity manager is then closed */
     public function duplicate(Dossier $template, User $by, \DateTimeImmutable $at, string $title = ''): Dossier
     {
         if (!$template->isTemplate() || !$by->isTeacher()) {
@@ -44,6 +49,19 @@ final readonly class TemplateDuplicator
         }
         $title = mb_substr('' === trim($title) ? self::copyTitle($template) : trim($title), 0, TemplateCards::TITLE_MAX);
 
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement('SET SESSION innodb_lock_wait_timeout = '.self::WAIT);
+        try {
+            return $this->copy($template, $by, $at, $title);
+        } catch (RetryableException $held) {
+            throw new TemplateBusy($held);
+        } finally {
+            $connection->executeStatement('SET SESSION innodb_lock_wait_timeout = DEFAULT');
+        }
+    }
+
+    private function copy(Dossier $template, User $by, \DateTimeImmutable $at, string $title): Dossier
+    {
         return $this->entityManager->wrapInTransaction(function () use ($template, $by, $at, $title): Dossier {
             $copy = new Dossier(DossierKind::Template, $template->getCompany(), $template->getDossierDate(), $by, $this->years->findCurrent(), $at, $by);
             $copy->comesFrom($template, null);

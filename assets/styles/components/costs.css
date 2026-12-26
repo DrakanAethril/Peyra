@@ -24,6 +24,11 @@
     .px-cost-fields {
         padding: var(--px-space-16);
     }
+
+    /* The hypotheses of the products: a code and a quantity of five figures are read whole, the table scrolls instead (step 15.2). */
+    .px-cost-products .px-input {
+        min-width: 5.5rem;
+    }
 }
 
 /*

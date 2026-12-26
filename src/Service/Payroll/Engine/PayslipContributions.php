@@ -344,11 +344,11 @@ final class PayslipContributions
                 $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
                 $value = null === $severance ? BigDecimal::zero() : $severance->csgBase->toDecimal();
 
-                return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture soumise à la CSG et à la CRDS, sans abattement : '.$euros->format($value).'.'];
+                return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture soumise à la CSG et à la CRDS, sans abattement : '.$euros->format($value).'.'.($severance->byHand ?? '')];
             })(),
             PayrollBase::ConventionalExempt => (function () use ($euros): array {
                 $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
-                $value = null === $severance || !\in_array($severance->base, [PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement], true) ? BigDecimal::zero() : $severance->socialExempt->toDecimal();
+                $value = null === $severance ? BigDecimal::zero() : $severance->contributedPart()->toDecimal();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle ou de mise à la retraite exclue de l’assiette des cotisations sociales : '.$euros->format($value).'.'];
             })(),

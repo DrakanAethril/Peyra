@@ -819,6 +819,7 @@ Après un déploiement, et chaque fois qu'on doute (les commandes `dc` : « Diag
 | `dc exec php bin/console app:ldap:check [identifiant]` | « L'annuaire répond et le compte de service se lie » ; avec un identifiant, comment la personne est lue et ce que la règle d'entrée en fait |
 | `dc exec php bin/console app:pdf:check` | « Gotenberg répond et produit un PDF » : fabrique un document d'une page, le relit, ne garde rien |
 | `dc exec php bin/console app:storage:check` | « Le stockage écrit, lit, liste et supprime » : un fichier à elle sous `healthcheck/`, effacé aussitôt ; aucune clé n'est affichée. Sur S3, c'est la preuve que la clé et la politique tiennent |
+| `dc exec php bin/console app:storage:sweep` | facultatif : liste les fichiers de plus de 30 jours rangés sous le numéro d'un dossier absent de la base (une copie coupée net). Ne supprime rien et ne tourne jamais seule ; laissez-les, ils ne gênent personne. Une liste longue ou soudaine dit plutôt que la base a perdu des dossiers, ou n'est pas celle de ce stockage |
 | `dc exec php bin/console app:regulatory:sync --dry-run` | rien à installer (les valeurs « conservées » sont celles d'un administrateur) |
 | `dc logs --tail=50 worker` | une ligne « exited with code 0 » par tâche et par minute |
 

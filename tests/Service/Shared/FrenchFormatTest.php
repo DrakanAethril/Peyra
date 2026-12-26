@@ -60,6 +60,13 @@ final class FrenchFormatTest extends TestCase
         self::assertSame('151,67'.self::N.'h', FrenchFormat::hours('151.67'));
     }
 
+    public function testAnHourlyRateKeepsItsCents(): void
+    {
+        self::assertSame('13,80', FrenchFormat::unitAmount('13.8'));
+        self::assertSame('12,00', FrenchFormat::unitAmount('12.0000'));
+        self::assertSame('28,351', FrenchFormat::unitAmount('28.3510'));
+    }
+
     public function testNumbersKeepTheirDecimals(): void
     {
         self::assertSame('48'.self::T.'060', FrenchFormat::number('48060'));

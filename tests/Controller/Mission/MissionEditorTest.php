@@ -44,7 +44,9 @@ final class MissionEditorTest extends WebTestCase
         $class = new SchoolClass($year, 'BTS CG 1 ter', ClassLevel::First, $at);
         $template = $this->savedDossier(DossierKind::Template, $durand);
         $distribution = new Distribution($template, $durand, $class, DistributionMode::Individual, new \DateTimeImmutable('2026-03-15'), $at);
-        foreach ([$year, $class, $distribution] as $one) {
+        // The same template given to the same class again, later in the day (step 15.2).
+        $again = new Distribution($template, $durand, $class, DistributionMode::Individual, new \DateTimeImmutable('2026-03-15'), $at->modify('+4 hours'));
+        foreach ([$year, $class, $distribution, $again] as $one) {
             $entityManager->persist($one);
         }
         $entityManager->flush();
@@ -71,6 +73,10 @@ final class MissionEditorTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $client->request('POST', $base.'/settings', ['_token' => $token, 'level' => 'guided', 'behaviour' => 'propose', 'guided' => '1']);
         self::assertResponseStatusCodeSame(303);
+        $options = $client->request('GET', $base.'/assignments')->filter('#distribution option[value]:not([value=""])')->each(static fn ($option): string => $option->text());
+        sort($options);
+        self::assertSame(['BTS CG 1 ter, distribuée le 28/11/2026 à 10:00', 'BTS CG 1 ter, distribuée le 28/11/2026 à 14:00'], array_map(static fn (string $option): string => substr($option, (int) strpos($option, 'BTS CG 1 ter')), $options));
+        self::assertSelectorExists('.px-fieldgrid__full #distribution', 'Le choix se lit jusqu’à sa date (15.R).');
         $client->request('POST', $base.'/assignments', ['_token' => $token, 'distribution' => (string) $distribution->getId(), 'dueOn' => '2099-12-04', 'dueTime' => '18:00']);
         self::assertResponseStatusCodeSame(303);
 

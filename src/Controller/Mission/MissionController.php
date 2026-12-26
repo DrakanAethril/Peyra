@@ -241,7 +241,8 @@ final class MissionController extends AbstractController
             'handed' => $this->handed($given, $copies, $progresses),
             'answer_key_recorded' => $answerKeys->isRecorded($mission),
             'answer_key_refusal' => $answerKeys->giftRefusal($mission),
-            'distribution_options' => array_map(static fn (Distribution $one): array => ['value' => (string) $one->getId(), 'label' => $one->getTitle().' · '.$one->getSchoolClass()->getName()], $open),
+            // The day and hour tell two distributions of one template to one class apart.
+            'distribution_options' => array_map(static fn (Distribution $one): array => ['value' => (string) $one->getId(), 'label' => \sprintf('%s · %s, distribuée le %s', $one->getTitle(), $one->getSchoolClass()->getName(), $one->getCreatedAt()->format('d/m/Y à H:i'))], $open),
             'form' => $form,
             'errors' => $errors,
             'now' => $now,

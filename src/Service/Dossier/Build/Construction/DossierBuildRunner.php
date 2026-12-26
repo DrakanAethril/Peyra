@@ -88,7 +88,7 @@ final readonly class DossierBuildRunner
             if (null === $chunk) {
                 $printing = $this->chunks->findPrinting($build);
 
-                return null !== $printing && $this->print($build, $printing);
+                return null !== $printing && $this->print($build, $printing, $now);
             }
             $point = $chunk->getStepPoint();
             if (null === $point) {
@@ -162,9 +162,10 @@ final readonly class DossierBuildRunner
 
     /**
      * Prints a few pièces of the chunk; true when some are left. A failure (Gotenberg away) is logged and left for the
-     * next pass: nothing printed is lost, and the chunk stays « à imprimer ».
+     * next pass: nothing printed is lost, and the chunk stays « à imprimer » - until the tries are spent, when it waits for
+     * its author (DossierBuildChunk::notePrintFailure(), step 15.2).
      */
-    private function print(DossierBuild $build, DossierBuildChunk $chunk): bool
+    private function print(DossierBuild $build, DossierBuildChunk $chunk, \DateTimeImmutable $now): bool
     {
         $level = $this->connection->getTransactionNestingLevel();
         try {
@@ -178,18 +179,18 @@ final readonly class DossierBuildRunner
         } catch (\Throwable $exception) {
             $this->logger->error('Construction {build}, chunk {rank}: its pièces were not printed: {message}', ['build' => $build->getId(), 'rank' => $chunk->getRank(), 'message' => $exception->getMessage(), 'exception' => $exception]);
             $this->recover($level);
-            $this->notePrintFailure((int) $chunk->getId());
+            $this->notePrintFailure((int) $chunk->getId(), $now);
 
             return false;
         }
     }
 
     /** Counts the failed pass on the chunk, so that the page of the construction can say it (step 10.R2). */
-    private function notePrintFailure(int $chunkId): void
+    private function notePrintFailure(int $chunkId, \DateTimeImmutable $now): void
     {
         try {
             $chunk = $this->manager()->find(DossierBuildChunk::class, $chunkId);
-            $chunk?->notePrintFailure();
+            $chunk?->notePrintFailure($now);
             $this->manager()->flush();
         } catch (\Throwable $exception) {
             $this->logger->warning('Chunk {chunk}: a print failure could not be noted: {message}', ['chunk' => $chunkId, 'message' => $exception->getMessage()]);

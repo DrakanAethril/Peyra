@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Payroll\Engine;
 
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\SocialFilingNature;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -13,7 +14,13 @@ use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
+use App\Service\Payroll\Filing\FiledIndividual;
+use App\Service\Payroll\Filing\FiledPay;
+use App\Service\Payroll\Filing\MonthlyFilingContent;
+use App\Service\Payroll\Filing\Neodes\NeodesFiles;
+use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Shared\Money;
+use App\Tests\Support\NeodesCompany;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\TestCase;
 
@@ -98,6 +105,38 @@ final class PayslipAdjustmentsTest extends TestCase
 
         $none = $this->payslip(new PayslipAdjustments(removed: ['4200']))->totals;
         self::assertSame(['0.00', '1926.11'], [(string) $none->withholdingTax->toDecimal(), (string) $none->netPay->toDecimal()]);
+    }
+
+    /**
+     * The base of the withholding tax forced (step 15.1): what the tax was calculated on is the base of its line, and the DSN
+     * declares it (S21.G00.50.013) beside the net taxable, which has not moved (002).
+     */
+    public function testTheBaseOfTheWithholdingTaxForcedIsDeclared(): void
+    {
+        self::assertSame('2025.35', (string) $this->payslip(PayslipAdjustments::none())->withholdingBase()->toDecimal());
+        // 2 000,00 × 3,5 % = 70,00.
+        $payslip = $this->payslip(new PayslipAdjustments(forced: ['4200' => new PayslipForcing(base: BigDecimal::of('2000'))]));
+        self::assertSame(['2025.35', '2000.00', '70.00'], [(string) $payslip->totals->netTaxable->toDecimal(), (string) $payslip->withholdingBase()->toDecimal(), (string) $payslip->totals->withholdingTax->toDecimal()]);
+
+        self::assertTrue($payslip->forcesWithholdingBase());
+
+        // Typed to what the calculation gives, as a student types every cell from level B on: nothing to say (review 15.R).
+        $same = $this->payslip(new PayslipAdjustments(forced: ['4200' => new PayslipForcing(base: BigDecimal::of('2025.35'))]));
+        self::assertTrue($same->row('4200')?->isForced('base'));
+        self::assertFalse($same->forcesWithholdingBase());
+
+        // Another deduction forced is not it.
+        $advance = new PayslipAdjustments(added: ['4100'], forced: ['4100' => new PayslipForcing(base: BigDecimal::of('50'), employeeAmount: Money::euros('50'))]);
+        self::assertSame('2025.35', (string) $this->payslip($advance)->withholdingBase()->toDecimal());
+
+        $month = NeodesCompany::month();
+        $individual = $month->individuals[0];
+        $content = new MonthlyFilingContent($month->month, $month->payDay, $month->employer, [new FiledIndividual($individual, FiledPay::ofSnapshot(PayslipSnapshot::toArray($payslip, PayslipYearToDate::none())))], $month->bodies, $month->payments, $month->items);
+        $lines = [];
+        foreach (NeodesFiles::write(SocialFilingNature::Monthly, $content, 1, new \DateTimeImmutable('2026-04-10'), null, '')->lines() as $line) {
+            $lines[$line->rubric] = $line->written;
+        }
+        self::assertSame(['2025.35', '3.50', '70.00', '2000.00'], [$lines['S21.G00.50.002'], $lines['S21.G00.50.006'], $lines['S21.G00.50.009'], $lines['S21.G00.50.013']]);
     }
 
     public function testTheGeneralReductionIsNeverForced(): void

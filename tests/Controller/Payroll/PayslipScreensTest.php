@@ -12,6 +12,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Payroll\AbsenceMethod;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Dossier\DossierContents;
@@ -23,6 +24,7 @@ use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipEmployment;
+use App\Service\Payroll\Payslip\PayslipPrintLines;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Money;
@@ -152,8 +154,13 @@ final class PayslipScreensTest extends WebTestCase
         $client->request('POST', $payslip, $values + ['remove' => '2200']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'La rubrique 2200 · Vieillesse plafonnée est due');
-        $client->request('POST', $payslip, $values + ['remove' => '1010']);
+        self::assertSame(['2200'], self::focusedLines($client->getCrawler()), 'Refused, the focus stays on its line.');
+        // The focus goes to the line beside the one removed (step 15.2), which the page names.
+        $client->request('POST', $payslip, $values + ['remove' => '1010', 'line' => '1000']);
+        self::assertResponseRedirects($payslip.'?line=1000');
         $crawler = $client->followRedirect();
+        self::assertSame(['1000'], self::focusedLines($crawler));
+        self::assertCount(0, $crawler->filter('#payslip-elements [autofocus]'), 'No longer the first element of the month.');
         self::assertSame('251994', $this->gross($crawler->filter('tr.px-table__subtotal')->first()->text()));
         self::assertCount(0, $crawler->filter('tr[data-code="1010"]'));
 
@@ -200,10 +207,48 @@ final class PayslipScreensTest extends WebTestCase
         self::assertSelectorTextContains('main tbody', 'Validé');
     }
 
+    /** The base of the withholding tax typed by hand (review 15.R): the foot of the payslip gives it, on screen and on paper, like its line. */
+    public function testTheFootOfThePayslipGivesTheBaseTyped(): void
+    {
+        [$client, $dossier] = $this->school();
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $foot = static fn (Crawler $crawler): string => str_replace(["\u{a0}", "\u{202f}"], ' ', $crawler->filter('.px-kpi')->eq(2)->text());
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('% du net imposable', $foot($crawler));
+        $form = $crawler->filter('#payslip-elements')->form();
+        $calculated = $form['cell[4200.base]']->getValue();
+        \assert(\is_string($calculated));
+        $form['cell[4200.base]'] = $calculated;
+        $client->submit($form);
+        self::assertStringContainsString('% du net imposable', $foot($client->followRedirect()), 'Typed to the calculation, it changes nothing.');
+        $form['cell[4200.base]'] = '2000';
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('de 2 000,00, base saisie à la main', $foot($crawler));
+
+        $container = $client->getContainer();
+        $paper = $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): string {
+            $employee = $container->get(EmployeeRepository::class)->findOneByNumber($dossier, 'S010') ?? throw new \LogicException('S010');
+            $month = new \DateTimeImmutable('2026-03-01');
+            $monthly = $container->get(PayslipBook::class)->payslipOf($employee, $month) ?? throw new \LogicException('The payslip is there.');
+            $result = $container->get(PayslipBook::class)->resultOf($monthly)['payslip'] ?? throw new \LogicException('It calculates.');
+
+            return $container->get('twig')->render('payroll/payslip.pdf.html.twig', ['pdf' => true, 'dossier' => $dossier, 'company' => $dossier->getCompany(), 'employee' => $employee, 'employment' => PayslipEmployment::of($monthly), 'nir' => null, 'month' => $month, 'pay_day' => $dossier->getDossierDate(), 'payslip' => $monthly, 'result' => $result, 'lines' => PayslipPrintLines::of($result), 'duplicate' => false, 'absence_method' => AbsenceMethod::RealHours, 'agreement' => null, 'forfait' => null]);
+        });
+        self::assertStringContainsString('base 2 000,00 saisie à la main · taux', str_replace(["\u{a0}", "\u{202f}"], ' ', html_entity_decode($paper)));
+    }
+
     /**
      * Step 12.2: the header of a validated payslip keeps the job, the status and the classification of its validation when
      * the fiche is corrected afterwards. A payslip validated before that step froze none of them: it still reads the fiche.
      */
+    /** @return list<?string> the lines of the payslip that take the focus when the page opens, or hold the cell that does */
+    private static function focusedLines(Crawler $page): array
+    {
+        return $page->filter('tr[data-code]')->reduce(static fn (Crawler $line): bool => null !== $line->attr('autofocus') || $line->filter('[autofocus]')->count() > 0)->each(static fn (Crawler $line): ?string => $line->attr('data-code'));
+    }
+
     public function testTheHeaderOfAValidatedPayslipIsFrozen(): void
     {
         [$client, $dossier] = $this->school();

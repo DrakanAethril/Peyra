@@ -145,6 +145,7 @@ final readonly class McpBuildViews
             'installedAt' => $chunk->getInstalledAt()?->format(\DATE_ATOM),
             'failure' => $chunk->getFailure(),
             'printFailures' => $chunk->getPrintFailures(),
+            'printStopped' => $chunk->isPrintStopped(),
         ];
     }
 
@@ -352,7 +353,7 @@ final readonly class McpBuildViews
             'employerContributions' => McpAmount::text($totals->employerContributions),
             'netTaxable' => McpAmount::text($totals->netTaxable),
             'netBeforeTax' => McpAmount::text($totals->netBeforeTax),
-            'withholdingBase' => McpAmount::text($totals->withholdingBase()),
+            'withholdingBase' => McpAmount::text($computed->withholdingBase()),
             'withholdingRate' => (string) $totals->withholdingRate,
             'withholdingTax' => McpAmount::text($totals->withholdingTax),
             'netPay' => McpAmount::text($totals->netPay),

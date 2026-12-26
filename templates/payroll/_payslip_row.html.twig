@@ -31,7 +31,7 @@
 {% endmacro %}
 {% set in_days = days_line|default(null) == row.code %}
 {% set row_base = in_days ? 'en jours' : row.base is null ? '' : (row.baseUnit ? row.baseUnit.cellText(row.base) : row.base) %}
-<tr tabindex="{{ open is empty ? 0 : -1 }}" class="px-payslip__line" data-payslip-target="line" data-code="{{ row.code }}" data-action="click->payslip#explain focusin->payslip#focusLine keydown->payslip#lineKey" title="Détail du calcul (F5)">
+<tr tabindex="{{ open is empty ? 0 : -1 }}" class="px-payslip__line" data-payslip-target="line" data-code="{{ row.code }}"{% if focus_line == row.code and open is empty %} autofocus{% endif %} data-action="click->payslip#explain focusin->payslip#focusLine keydown->payslip#lineKey" title="Détail du calcul (F5)">
     <th scope="row" class="px-payslip__label"><span class="px-u-code px-u-muted">{{ row.code }}</span> {{ row.label }}{% if row.added %} <twig:Px:Badge tone="info" label="ajoutée"/>{% endif %}</th>
     <td class="px-u-num">{{ _self.cell(row, 'base', row_base, open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}{% if not line_hidden and row.employeeBase is not null and row.base is not null and row.employeeBase != row.base %}<br><small class="px-u-muted">salarié : {{ row.baseUnit ? row.baseUnit.cellText(row.employeeBase) : row.employeeBase }}</small>{% endif %}</td>
     <td class="px-u-num">{{ _self.cell(row, 'employeeRate', in_days or row.employeeRate is null ? '' : (row.employeeRateUnit ? row.employeeRateUnit.cellText(row.employeeRate) : row.employeeRate), open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}</td>

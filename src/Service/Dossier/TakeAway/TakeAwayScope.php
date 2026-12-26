@@ -27,7 +27,7 @@ final readonly class TakeAwayScope
     ];
 
     /** @param list<MissionModule> $modules */
-    public function __construct(private array $modules, private bool $assets)
+    public function __construct(private array $modules, private bool $assets, private bool $eReporting = false)
     {
     }
 
@@ -40,7 +40,14 @@ final readonly class TakeAwayScope
             return $missions->allows($dossier, $module) && (null === $right || $authorization->isGranted($right, $dossier));
         }));
 
-        return new self($modules, \in_array(MissionModule::Closing, $modules, true) && $authorization->isGranted(DossierRightVoter::ASSETS_READ, $dossier));
+        return new self(
+            $modules,
+            \in_array(MissionModule::Closing, $modules, true) && $authorization->isGranted(DossierRightVoter::ASSETS_READ, $dossier),
+            // Its screens are among the Pièces and ask for the right on the taxes (EReportingController); it tells sales and
+            // purchases, and goes with them as the trail's lines do (TakeAwayTrail).
+            \in_array(MissionModule::Documents, $modules, true) && array_any($modules, static fn (MissionModule $module): bool => \in_array($module, [MissionModule::Sales, MissionModule::Purchases], true))
+                && $authorization->isGranted(DossierRightVoter::TAX_READ, $dossier),
+        );
     }
 
     /** Whether one of the modules is open. */
@@ -52,5 +59,11 @@ final readonly class TakeAwayScope
     public function opensAssets(): bool
     {
         return $this->assets;
+    }
+
+    /** The e-reporting and the days of the till it reads. */
+    public function opensEReporting(): bool
+    {
+        return $this->eReporting;
     }
 }

@@ -10,6 +10,9 @@
 {% set hours = terms.workingTime.value == 'full_time' and collective_hours and not overtime ? collective_hours : terms.monthlyHours %}
 {% block title %}Contrat de travail · {{ employee.fullName }}{% endblock %}
 
+{# A name of the catalogue inside a sentence: only its first letter changes (« IDCC », « niveau IV » keep theirs). #}
+{% macro inside(name) %}{{ name|slice(0, 1)|lower ~ name|slice(1) }}{% endmacro %}
+
 {% block body %}
     {% set article = 0 %}
     <article class="px-doc">
@@ -28,7 +31,9 @@
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Durée du contrat</h2>
         {% if employee.contractType.value == 'fixed_term' %}
-            <p class="px-doc__clause">Le présent contrat est conclu pour une durée déterminée, du {{ employee.hiredOn|date_fr }} au {{ employee.contractEndsOn|date_fr }}, pour le motif suivant : {{ employee.fixedTermReason }}. {% if employee.seasonal %}Le contrat étant saisonnier, aucune indemnité de fin de contrat n’est due à son terme (article L1243-10 du Code du travail) ; le salarié perçoit une indemnité compensatrice des congés payés non pris.{% else %}À son terme, le salarié perçoit une indemnité de fin de contrat, sauf dans les cas prévus par la loi, et une indemnité compensatrice des congés payés non pris.{% endif %}</p>
+            {# The first term where the contract went on past it: renewed (L1243-13), or concluded for a minimum period (L1242-7) - the fiche does not say which. #}
+            {% set went_on = employee.contractInitialTerm and employee.contractInitialTerm < employee.contractEndsOn %}
+            <p class="px-doc__clause">Le présent contrat est conclu pour une durée déterminée, du {{ employee.hiredOn|date_fr }} au {{ (went_on ? employee.contractInitialTerm : employee.contractEndsOn)|date_fr }}, pour le motif suivant : {{ employee.fixedTermReason }}. {% if went_on %}Au-delà de ce terme initial, il se poursuit jusqu’au {{ employee.contractEndsOn|date_fr }} : par un renouvellement, prévu au contrat ou par un avenant soumis au salarié avant ce terme (article L1243-13 du Code du travail) ; ou, si le contrat n’a pas de terme précis et que ce terme initial est la fin de sa durée minimale, jusqu’à la fin de l’absence ou de l’objet qui le justifie (article L1242-7). {% endif %}{% if employee.seasonal %}Le contrat étant saisonnier, aucune indemnité de fin de contrat n’est due à son terme (article L1243-10 du Code du travail) ; le salarié perçoit une indemnité compensatrice des congés payés non pris.{% else %}À son terme, le salarié perçoit une indemnité de fin de contrat, sauf dans les cas prévus par la loi, et une indemnité compensatrice des congés payés non pris.{% endif %}</p>
         {% elseif employee.contractType.value == 'apprenticeship' %}
             <p class="px-doc__clause">Le présent contrat d’apprentissage est conclu du {{ employee.hiredOn|date_fr }} au {{ employee.contractEndsOn|date_fr }}, pour préparer le diplôme : {{ employee.diploma }}{% if employee.trainingCentre %}, avec le centre de formation {{ employee.trainingCentre }}{% endif %}. Le temps de formation au centre est du temps de travail.</p>
         {% else %}
@@ -41,7 +46,7 @@
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Fonctions</h2>
-        <p class="px-doc__clause">Le salarié occupe l’emploi de {{ terms.jobTitle }}{% if terms.classification %}, classification {{ terms.classification }}{% endif %}, avec le statut {{ terms.statusLabel|lower }}. {% if agreement and agreement_level %}La relation de travail relève de la convention collective {{ agreement.title }} (IDCC {{ agreement.idcc }}) : le salarié est classé au niveau {{ agreement_level.label }}{% if agreement_category %}, catégorie {{ agreement_category.label|lower }}{% endif %}.{% elseif agreement %}La classification est un niveau interne à l’entreprise.{% else %}Aucune convention collective n’est appliquée : la classification est un niveau interne à l’entreprise.{% endif %}</p>
+        <p class="px-doc__clause">Le salarié occupe l’emploi de {{ terms.jobTitle }}{% if terms.classification %}, classification {{ terms.classification }}{% endif %}, avec le statut {{ terms.statusLabel|lower }}. {% if agreement and agreement_level %}La relation de travail relève de la {{ agreement.title starts with 'Convention collective' ? '' : 'convention collective ' }}{{ agreement.title starts with 'Convention collective' ? _self.inside(agreement.title) : agreement.title }} (IDCC {{ agreement.idcc }}) : le salarié est classé au {{ agreement_level.label starts with 'Niveau ' ? _self.inside(agreement_level.label) : 'niveau ' ~ agreement_level.label }}{% if agreement_category %}, catégorie {{ _self.inside(agreement_category.label) }}{% endif %}.{% elseif agreement %}La classification est un niveau interne à l’entreprise.{% else %}Aucune convention collective n’est appliquée : la classification est un niveau interne à l’entreprise.{% endif %}</p>
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Durée du travail</h2>

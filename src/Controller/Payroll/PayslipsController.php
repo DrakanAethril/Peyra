@@ -201,10 +201,11 @@ final class PayslipsController extends AbstractController
                     $book->record($employee, $month, $read['elements'], $adjustments);
                     $entityManager->flush();
                     $this->addFlash('status', null === $proposed ? \sprintf('Bulletin de %s calculé.', $employee->getFullName()) : \sprintf('Maintien de salaire proposé et bulletin de %s calculé : les indemnités journalières restent à saisir.', $employee->getFullName()));
-                    // A rubrique just added (Inser) is the line typed next: the page opens with its first cell in focus.
-                    $added = PostValue::trimmed($request, 'add');
+                    // A rubrique just added (Inser) is the line typed next: the page opens with its first cell in focus. One
+                    // removed (Ctrl+Suppr) leaves the focus on the line beside it, which the page named (step 15.2).
+                    $line = PostValue::trimmed($request, 'add') ?: PostValue::trimmed($request, 'line');
 
-                    return $this->redirectToRoute('app_payroll_payslip', ['dossier' => $dossier->getId(), 'number' => $number] + ('' === $added ? [] : ['line' => $added]), Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute('app_payroll_payslip', ['dossier' => $dossier->getId(), 'number' => $number] + ('' === $line ? [] : ['line' => $line]), Response::HTTP_SEE_OTHER);
                 }
                 $errors['calculation'] = $calculation['refusal'];
             }
@@ -217,6 +218,8 @@ final class PayslipsController extends AbstractController
             $specs[$spec->code] = $spec;
         }
         $shown = null === $current['payslip'] ? [] : array_map(static fn (PayslipRow $row): string => $row->code, $current['payslip']->rows);
+        // The line that takes the focus: the one the address names, or the one whose removal was refused.
+        $focus = isset($errors['remove']) ? PostValue::trimmed($request, 'remove') : QueryValue::trimmed($request, 'line');
         // The cells stay those of the payslip as it stood when the post is refused: what was typed is shown in them.
         $grid = null === $current['payslip'] || true === $payslip?->isValidated() || !$this->isGranted(DossierRightVoter::PAYROLL_ENTER, $dossier) ? [] : $current['payslip']->rows;
         [$open, $texts] = $this->openCells($grid, $specs, false === $assistance?->calculatesPayslip());
@@ -266,7 +269,7 @@ final class PayslipsController extends AbstractController
             'controls' => $controls,
             'assistance' => $assistance,
             'cell_texts' => $texts,
-            'focus_line' => QueryValue::trimmed($request, 'line'),
+            'focus_line' => \in_array($focus, $shown, true) ? $focus : '',
             'sick_pay' => null === $elements->sickLeave || false === $assistance?->calculatesPayslip() ? null : $this->sickPayView($sickPay, $employee, $month, $elements->sickLeave, $plan),
             'sick_natures' => $book->readsSickLeaveNature($dossier, PayslipBook::payDay($month)) ? SickLeaveNature::cases() : [],
             // Which of the guaranteed net and the law the payslip pays (step 9B.4).

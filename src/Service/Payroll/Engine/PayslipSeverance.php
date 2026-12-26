@@ -65,6 +65,8 @@ final readonly class PayslipSeverance
     public const string EXEMPTION_KEY = 'social.severance.exemption';
     public const string RETIREMENT_KEY = 'social.severance.retirement_departure';
     public const string EARLY_TERMINATION_KEY = 'social.end_of_contract.early_termination';
+    private const string ALONE = ' L’indemnité est saisie à la main et Peyra n’a calculé aucun montant légal : la CSG porte sur toute la somme. Un salaire de référence saisi dans les éléments du mois donne le montant légal, s’il y en a un, et la CSG ne porte plus que sur ce qui le dépasse.';
+    private const string BESIDE = ' Les indemnités ajoutées à la main comptent avec celle que Peyra calcule.';
 
     /**
      * @param list<string> $notes
@@ -86,6 +88,10 @@ final readonly class PayslipSeverance
         public ?string $clauseKey = null,
         public ?Money $salary = null,
         public ?BigDecimal $months = null,
+        /** What the CSG's explanation adds when a line added by hand counts (together()). */
+        public string $byHand = '',
+        /** The part exempt from contributions that bears the employer's specific contribution, when not the whole of it (contributedPart()). */
+        public ?Money $contributed = null,
     ) {
     }
 
@@ -204,20 +210,30 @@ final readonly class PayslipSeverance
      *   smaller of the legal or conventional amount and the part exempt from contributions; the specific contribution
      *   (L137-12) follows that exempt part.
      *
+     * A line of indemnity added by hand, beside the one calculated or alone (step 15.1, review 15.R): together().
+     *
      * @param list<PayrollItemSpec> $plan
      * @param list<PayslipRow>      $rows the gross rows and, for an indemnity partly exempt, those not subject
      */
     public static function asPaid(PayslipInput $input, array $plan, array $rows): ?self
     {
         $severance = self::of($input);
-        if (null === $severance) {
-            return null;
-        }
         $paidOn = static function (PayrollBase $base) use ($plan, $rows): Money {
             $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($plan, static fn (PayrollItemSpec $spec): bool => $base === $spec->base));
 
             return Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => \in_array($row->code, $codes, true)))));
         };
+        $own = match (true) {
+            null === $severance => [],
+            $severance->base->isSeveranceExempt() => [$severance->base, PayrollBase::SeveranceSubject],
+            default => [$severance->base],
+        };
+        if (array_any(PayrollBase::cases(), static fn (PayrollBase $base): bool => ($base->isSeveranceExempt() || $base->isSeveranceGross()) && !\in_array($base, $own, true) && $paidOn($base)->isPositive())) {
+            return self::together($input, $severance, $paidOn);
+        }
+        if (null === $severance) {
+            return null;
+        }
         if (\in_array($severance->base, [PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages], true)) {
             $paid = $paidOn($severance->base);
 
@@ -241,6 +257,62 @@ final readonly class PayslipSeverance
             'socialExempt' => $exempt,
             'csgBase' => $amount->minus($kept),
         ]);
+    }
+
+    /**
+     * The indemnities of the payslip when a line was added by hand (step 15.1, review 15.R): all of them read as one, as the law does
+     * for a contract that ends. 1520 and 1530, and 1510 when nothing beside it is exempt, are wholly subject and taxable. What 3100, 3110
+     * and 3120 pay, with 1510, follows asPaid() on the legal or conventional amount calculated - zero when none is: no reference salary
+     * typed, nothing due, no exit on the fiche. The CSG then stands on the whole, the income tax exempts what taxLimit() gives.
+     *
+     * @param ?self                        $severance what is calculated, null for nothing
+     * @param \Closure(PayrollBase): Money $paidOn    what the payslip pays on the lines of a base
+     */
+    private static function together(PayslipInput $input, ?self $severance, \Closure $paidOn): self
+    {
+        $zero = Money::zero();
+        $whole = $paidOn(PayrollBase::RetirementDeparture)->plus($paidOn(PayrollBase::EarlyTerminationDamages));
+        $partly = true === $severance?->base->isSeveranceExempt() ? $severance : null;
+        $exempt = $contributed = $zero;
+        $base = $partly?->base;
+        foreach ([PayrollBase::Dismissal, PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement] as $kind) {
+            $paid = $paidOn($kind);
+            if ($paid->isPositive()) {
+                $base ??= $kind;
+                $exempt = $exempt->plus($paid);
+                $contributed = PayrollBase::Dismissal === $kind ? $contributed : $contributed->plus($paid);
+            }
+        }
+        $subject = $paidOn(PayrollBase::SeveranceSubject);
+        if (null === $base) {
+            $whole = $whole->plus($subject);
+
+            return new self($severance->base ?? PayrollBase::RetirementDeparture, $severance->legal ?? $zero, $whole, $zero, $zero, $whole, '', [], $whole, byHand: null === $severance ? '' : self::BESIDE);
+        }
+        $floor = $partly->floor ?? $zero;
+        $indemnity = $exempt->plus($subject);
+        $pensioner = PayrollBase::ConventionalBreak === $base && $input->employee->pensionEntitled;
+        $amount = $indemnity->plus($whole);
+
+        return new self(
+            $base,
+            $partly->legal ?? $zero,
+            $amount,
+            $pensioner ? $zero : self::taxLimit($input, $base, $indemnity, $floor, $input->variables->severance?->previousYearGross, null === $partly?->clauseKey ? 'légal' : 'conventionnel')[0],
+            $exempt,
+            $amount->minus($floor->compareTo($exempt) < 0 ? $floor : $exempt),
+            '',
+            [],
+            $floor,
+            byHand: null === $severance ? self::ALONE : self::BESIDE,
+            contributed: $contributed,
+        );
+    }
+
+    /** The part the employer's specific contribution stands on (L137-12): what a conventional termination or a mise à la retraite pays out of the contributions. */
+    public function contributedPart(): Money
+    {
+        return $this->contributed ?? (\in_array($this->base, [PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement], true) ? $this->socialExempt : Money::zero());
     }
 
     /** The source an explanation cites: the agreement's clause when its amount is the higher, the law's otherwise. */

@@ -67,4 +67,8 @@ L’ordre : rouvrir le mois, annuler le bulletin, corriger, valider, clore, repa
 
 L’employeur verse 1 % pour la formation des CDD : rubrique **2655 Contribution CPF des CDD**. Les nouveaux dossiers l’ont. Dans un dossier plus ancien, un bandeau du **Plan de paie** (**Paramètres de paie**) propose **Ajouter les rubriques standard manquantes**. Faites-le dans votre modèle, avant de distribuer. Ajoutée dans une seule copie, elle change les charges, et la copie s’écarte du corrigé.
 
+Sur un **CDD de deux mois au plus**, quand les impôts n’ont pas envoyé de taux, Peyra retire un abattement du net imposable avant de lire la grille du taux neutre : la moitié du SMIC net imposable, 766 € par mois depuis juin 2026. Il ne vaut que pour les deux premiers mois du contrat. Le net imposable du bulletin, lui, ne change pas.
+
+Sur la fiche du salarié, remplissez **Terme initial** dans deux cas : le CDD a été prolongé, ou il n’a pas de terme précis (donnez alors la fin de sa période minimale). C’est cette date qui dit si le contrat est court, et le contrat de travail l’imprime. Sans date, Peyra prend la fin du contrat.
+
 Voir aussi [P4, la mission type](processus-p4.md). Un mois de paie prêt à donner : « Octobre : heures supplémentaires et maladie », dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**.

@@ -89,6 +89,14 @@ final class FrenchFormat
         return self::decimal(BigDecimal::of($value)->strippedOfTrailingZeros());
     }
 
+    /** « 13,80 », « 28,351 »: an amount in euros an hour or a unit, its decimals kept and its cents never cut to one figure. */
+    public static function unitAmount(BigNumber|int|string $value): string
+    {
+        $value = BigDecimal::of($value)->strippedOfTrailingZeros();
+
+        return self::decimal($value->getScale() < 2 ? $value->toScale(2) : $value);
+    }
+
     /** « 2,40 »: a quantity at the scale the screen asks for (two decimals by default). */
     public static function quantity(BigNumber|int|string $quantity, int $scale = 2): string
     {
