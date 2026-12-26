@@ -12,6 +12,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Payroll\AbsenceMethod;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Dossier\DossierContents;
@@ -23,6 +24,7 @@ use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipEmployment;
+use App\Service\Payroll\Payslip\PayslipPrintLines;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Money;
@@ -203,6 +205,38 @@ final class PayslipScreensTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('h1', 'Bulletins de mars 2026');
         self::assertSelectorTextContains('main tbody', 'Validé');
+    }
+
+    /** The base of the withholding tax typed by hand (review 15.R): the foot of the payslip gives it, on screen and on paper, like its line. */
+    public function testTheFootOfThePayslipGivesTheBaseTyped(): void
+    {
+        [$client, $dossier] = $this->school();
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $foot = static fn (Crawler $crawler): string => str_replace(["\u{a0}", "\u{202f}"], ' ', $crawler->filter('.px-kpi')->eq(2)->text());
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('% du net imposable', $foot($crawler));
+        $form = $crawler->filter('#payslip-elements')->form();
+        $calculated = $form['cell[4200.base]']->getValue();
+        \assert(\is_string($calculated));
+        $form['cell[4200.base]'] = $calculated;
+        $client->submit($form);
+        self::assertStringContainsString('% du net imposable', $foot($client->followRedirect()), 'Typed to the calculation, it changes nothing.');
+        $form['cell[4200.base]'] = '2000';
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('de 2 000,00, base saisie à la main', $foot($crawler));
+
+        $container = $client->getContainer();
+        $paper = $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): string {
+            $employee = $container->get(EmployeeRepository::class)->findOneByNumber($dossier, 'S010') ?? throw new \LogicException('S010');
+            $month = new \DateTimeImmutable('2026-03-01');
+            $monthly = $container->get(PayslipBook::class)->payslipOf($employee, $month) ?? throw new \LogicException('The payslip is there.');
+            $result = $container->get(PayslipBook::class)->resultOf($monthly)['payslip'] ?? throw new \LogicException('It calculates.');
+
+            return $container->get('twig')->render('payroll/payslip.pdf.html.twig', ['pdf' => true, 'dossier' => $dossier, 'company' => $dossier->getCompany(), 'employee' => $employee, 'employment' => PayslipEmployment::of($monthly), 'nir' => null, 'month' => $month, 'pay_day' => $dossier->getDossierDate(), 'payslip' => $monthly, 'result' => $result, 'lines' => PayslipPrintLines::of($result), 'duplicate' => false, 'absence_method' => AbsenceMethod::RealHours, 'agreement' => null, 'forfait' => null]);
+        });
+        self::assertStringContainsString('base 2 000,00 saisie à la main · taux', str_replace(["\u{a0}", "\u{202f}"], ' ', html_entity_decode($paper)));
     }
 
     /**

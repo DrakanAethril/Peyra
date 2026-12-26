@@ -195,7 +195,7 @@ final class CollectiveTimeScreensTest extends WebTestCase
     {
         [$client, $dossier] = $this->school();
         $text = $this->contract($client, $dossier, null, '2025-11-30');
-        self::assertStringContainsString('pour une durée déterminée, du 01/09/2025 au 30/11/2025, pour le motif suivant : Remplacement. Au-delà de ce terme initial, il se poursuit jusqu’au 31/01/2026', $text);
+        self::assertStringContainsString('pour une durée déterminée, du 01/09/2025 au 30/11/2025, pour le motif suivant : Remplacement. Au-delà de ce terme initial, il se poursuit jusqu’au 31/01/2026 : par un renouvellement, prévu au contrat ou par un avenant soumis au salarié avant ce terme (article L1243-13 du Code du travail) ; ou, si le contrat n’a pas de terme précis', $text);
 
         foreach ([null, '2026-01-31'] as $same) {
             $text = $this->contract($client, $dossier, null, $same, true);

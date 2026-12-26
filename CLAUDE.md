@@ -1633,7 +1633,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   forced: 1520 carries the salary and the number of months (`PayslipSeverance::$salary`/`$months`), left out
   when four decimals cannot say the months exactly. What is forced on 1520 or 1530, wholly subject and taxable, is
   what their CSG (2830) and the net taxable stand on (`PayslipSeverance::asPaid()`, review 9B.R1); 3100, 3110 and 3120 forced
-  likewise, their exempt part, CSG and L137-12 contribution worked out again from what is paid (step 12.1). Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
+  likewise, their exempt part, CSG and L137-12 contribution worked out again from what is paid (step 12.1). A line of indemnity
+  added by hand counts with the one calculated, all read as one (`PayslipSeverance::together()`, review 15.R); with nothing calculated the
+  legal amount is zero, so all of it bears the CSG. Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
   Payslip in JSON, its agreement, forfait and, since step 12.2, its header's job, status and classification: `PayslipEmployment::of()`,
   the fiche for a payslip validated before) and only that is read again; the year to date is the sum of the validated payslips' month
   figures. The month paid is the one after the last `PayrollMonthClosure`, else the dossier's date's. The
