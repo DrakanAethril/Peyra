@@ -18,7 +18,7 @@ use Symfony\Component\Scheduler\Generator\MessageContext;
 final class PeyraScheduleTest extends TestCase
 {
     /** Each scheduled command, as `messenger:consume scheduler_default` will run it. */
-    private const array EXPECTED = ['app:restore-points:advance', 'app:distribution:advance', 'app:fec-import:advance', 'app:sage-deposits:advance', 'app:dossier-build:advance', 'app:exam:settle', 'app:take-away:advance', 'app:mission:advance', 'app:connector:purge', 'app:storage:sweep'];
+    private const array EXPECTED = ['app:restore-points:advance', 'app:distribution:advance', 'app:fec-import:advance', 'app:sage-deposits:advance', 'app:dossier-build:advance', 'app:exam:settle', 'app:take-away:advance', 'app:mission:advance', 'app:connector:purge'];
 
     /**
      * The scheduled purges the rule allows, each with what it deletes: never a dossier, an account
@@ -27,8 +27,6 @@ final class PeyraScheduleTest extends TestCase
     private const array ALLOWED_PURGES = [
         // Expired OAuth codes and tokens, and clients nobody consented to (conception § 17.7.1).
         'app:connector:purge',
-        // Files of more than 30 days under the number of a dossier that does not exist (OrphanFilesTest).
-        'app:storage:sweep',
     ];
 
     public function testTheScheduleRunsExactlyTheseCommands(): void

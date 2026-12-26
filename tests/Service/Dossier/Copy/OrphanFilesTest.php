@@ -10,18 +10,15 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
-use Monolog\Handler\TestHandler;
-use Monolog\Logger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-/** The storage's sweep (step 15.2): only old files of a dossier that is not in the base go, and at the least doubt nothing does. */
+/** The files left where no dossier is (step 15.2): listed, never deleted (review 15.R) - nothing tells a dossier lost by mistake from one that never was. */
 final class OrphanFilesTest extends KernelTestCase
 {
     private const string NOW = '2026-12-26 04:47';
 
     private string $directory;
     private Connection $connection;
-    private TestHandler $log;
 
     /** The highest number of the base the test started from. */
     private int $last;
@@ -30,7 +27,6 @@ final class OrphanFilesTest extends KernelTestCase
     {
         $this->directory = sys_get_temp_dir().'/peyra-orphans-'.bin2hex(random_bytes(6));
         $this->connection = self::getContainer()->get(Connection::class);
-        $this->log = new TestHandler();
         $last = $this->connection->fetchOne('SELECT MAX(id) FROM dossier');
         self::assertIsNumeric($last);
         $this->last = (int) $last;
@@ -42,37 +38,37 @@ final class OrphanFilesTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testOnlyTheOldFilesOfADossierThatIsNotInTheBaseGo(): void
+    public function testTheOldFilesOfADossierThatIsNotInTheBaseAreListedAndStay(): void
     {
+        self::assertSame([], $this->found(), 'An empty storage.');
         $this->dossier($this->last + 4);
-        $this->dossier($this->last + 10);
-        $this->witness();
-        $orphan = [$this->file($this->last + 1, '-31 days'), $this->file($this->last + 1, '-200 days', 'einvoices')];
-        $kept = [
-            'recent' => $this->file($this->last + 2, '-29 days'),
-            'old, beside a recent one' => $this->file($this->last + 3, '-200 days'),
-            'recent, beside an old one' => $this->file($this->last + 3, '-1 hour'),
-            'of a dossier in the base' => $this->file($this->last + 4, '-200 days'),
-            'of a number not given yet' => $this->file($this->last + 11, '-200 days'),
-            'an archive' => $this->write('archives/'.($this->last + 1).'/'.bin2hex(random_bytes(16)).'.zip', '-200 days'),
-            'elsewhere' => $this->write('healthcheck/a.txt', '-200 days'),
-        ];
+        $orphans = [$this->file($this->last + 1, '-31 days'), $this->file($this->last + 1, '-200 days', 'einvoices'), $this->file($this->last + 11, '-200 days')];
+        $this->file($this->last + 2, '-29 days');
+        $this->file($this->last + 3, '-200 days');
+        $this->file($this->last + 3, '-1 hour');
+        $this->file($this->last + 4, '-200 days');
+        $this->write('archives/'.($this->last + 1).'/'.bin2hex(random_bytes(16)).'.zip', '-200 days');
 
-        self::assertSame([$this->last + 1 => 2], $this->swept(dryRun: true));
-        self::assertFileExists($this->directory.'/'.$orphan[0]);
-
-        self::assertSame([$this->last + 1 => 2], $this->swept());
-        foreach ($orphan as $key) {
-            self::assertFileDoesNotExist($this->directory.'/'.$key);
+        self::assertSame([$this->last + 1 => 2, $this->last + 11 => 1], $this->found());
+        foreach ($orphans as $key) {
+            self::assertFileExists($this->directory.'/'.$key);
         }
-        foreach ($kept as $why => $key) {
-            self::assertFileExists($this->directory.'/'.$key, $why);
-        }
-        self::assertSame([], $this->swept());
     }
 
-    /** Its files are old enough here, which no real transaction gives: the lock alone must hold them. */
-    public function testADossierBeingMadeInAnOpenTransactionKeepsItsFiles(): void
+    /** A row lost by mistake, to be put back from a backup: the reason why nothing is deleted. */
+    public function testTheOldFilesOfADossierLostTodayStay(): void
+    {
+        $this->dossier($this->last + 1);
+        $file = $this->file($this->last + 1, '-200 days');
+        self::assertSame([], $this->found());
+
+        $this->connection->delete('dossier', ['id' => $this->last + 1]);
+        self::assertSame([$this->last + 1 => 1], $this->found());
+        self::assertFileExists($this->directory.'/'.$file);
+    }
+
+    /** Its files are old enough here, which no real transaction gives: the lock alone tells. */
+    public function testADossierBeingMadeInAnOpenTransactionIsNotListed(): void
     {
         $params = $this->connection->getParams();
         unset($params['wrapperClass']);
@@ -80,57 +76,23 @@ final class OrphanFilesTest extends KernelTestCase
         $other->beginTransaction();
         try {
             $this->dossier($this->last + 5, $other);
-            $this->dossier($this->last + 10);
-            $this->witness();
-            $made = $this->file($this->last + 5, '-200 days');
+            $this->file($this->last + 5, '-200 days');
 
-            self::assertSame([], $this->swept());
-            self::assertFileExists($this->directory.'/'.$made);
+            self::assertSame([], $this->found());
         } finally {
             $other->rollBack();
             $other->close();
         }
 
-        self::assertSame([$this->last + 5 => 1], $this->swept(), 'Given up, its files are nobody’s.');
-    }
-
-    public function testABaseThatIsNotThisStoragesDeletesNothing(): void
-    {
-        $this->dossier($this->last + 10);
-        $file = $this->file($this->last + 1, '-200 days');
-
-        self::assertSame([], $this->swept());
-        self::assertFileExists($this->directory.'/'.$file);
-        self::assertTrue($this->log->hasErrorRecords());
-    }
-
-    public function testARunDeletesSoManyFilesAndTheNextTakesUpTheRest(): void
-    {
-        $this->dossier($this->last + 10);
-        $this->witness();
-        for ($i = 0; $i < OrphanFiles::FILES + 3; ++$i) {
-            $this->file($this->last + 1, '-40 days');
-        }
-        $this->file($this->last + 2, '-40 days');
-
-        self::assertSame([$this->last + 1 => OrphanFiles::FILES], $this->swept());
-        self::assertSame([$this->last + 1 => 3, $this->last + 2 => 1], $this->swept());
+        self::assertSame([$this->last + 5 => 1], $this->found(), 'Given up, its files are nobody’s.');
     }
 
     /** @return array<int, int> files by dossier's number */
-    private function swept(bool $dryRun = false): array
+    private function found(): array
     {
         $files = new DossierFiles(new Filesystem(new LocalFilesystemAdapter($this->directory)));
 
-        return array_map(static fn (array $one): int => $one['files'], new OrphanFiles($files, $this->connection, new Logger('test', [$this->log]))->sweep(new \DateTimeImmutable(self::NOW), $dryRun));
-    }
-
-    /** A file the base names, there. */
-    private function witness(): void
-    {
-        $key = $this->connection->fetchOne('SELECT file_key FROM document ORDER BY id DESC LIMIT 1');
-        self::assertIsString($key);
-        $this->write($key, '-200 days');
+        return array_map(static fn (array $one): int => $one['files'], new OrphanFiles($files, $this->connection)->find(new \DateTimeImmutable(self::NOW)));
     }
 
     private function file(int $dossier, string $age, string $category = 'pieces'): string
