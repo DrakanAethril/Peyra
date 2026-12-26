@@ -22,6 +22,7 @@ use App\Repository\Dossier\DossierShareRepository;
 use App\Service\Dossier\CompanyDraft;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Library\EmptyTemplateDraft;
+use App\Service\Dossier\Library\TemplateBusy;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateCardDraft;
 use App\Service\Dossier\Library\TemplateCards;
@@ -32,6 +33,7 @@ use App\Service\Dossier\Library\TemplateLibrary;
 use App\Service\Dossier\Library\TemplateShares;
 use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\DossierFixtures;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -172,6 +174,37 @@ final class TemplateLibraryTest extends KernelTestCase
         $numbers = self::getContainer()->get(DossierContext::class)->within($copy, fn (): array => array_map(static fn (Entry $entry): string => $entry->getNumberLabel(), $this->entityManager->getRepository(Entry::class)->findAll()));
         self::assertSame(['ACH-2026-00001'], $numbers);
         self::assertCount(1, $this->trail($copy, AuditAction::DossierCreated));
+    }
+
+    /** Step 15.2: an installation holds the end of the tables for minutes; the teacher is told so within seconds. */
+    public function testADuplicateDoesNotWaitForATemplateBeingInstalled(): void
+    {
+        $source = $this->template($this->durand);
+        $this->installPlan($source);
+        $this->entityManager->flush();
+        $connection = $this->entityManager->getConnection();
+        $wait = $connection->fetchOne('SELECT @@SESSION.innodb_lock_wait_timeout');
+        $parameters = $connection->getParams();
+        unset($parameters['wrapperClass']);
+        $installation = DriverManager::getConnection($parameters);
+        $installation->beginTransaction();
+        try {
+            // The gap after the last dossier's rows, as an UPDATE of the dossier being installed holds it.
+            $installation->fetchAllAssociative('SELECT id FROM account WHERE dossier_id = ? FOR UPDATE', [($source->getId() ?? 0) + 1_000_000]);
+            $begun = microtime(true);
+            try {
+                self::getContainer()->get(TemplateDuplicator::class)->duplicate($source, $this->durand, $this->at);
+                self::fail('The tables are held.');
+            } catch (TemplateBusy $busy) {
+                self::assertStringContainsString('rien n’a été copié', $busy->getMessage());
+            }
+            self::assertLessThan(15.0, microtime(true) - $begun);
+        } finally {
+            $installation->rollBack();
+            $installation->close();
+        }
+        self::assertSame($wait, $connection->fetchOne('SELECT @@SESSION.innodb_lock_wait_timeout'), 'The connection serves the next request.');
+        self::assertCount(1, $connection->fetchFirstColumn('SELECT id FROM dossier WHERE owner_id = ?', [$this->durand->getId()]));
     }
 
     public function testTheAuthorSharesChangesTheRightAndTakesItBack(): void

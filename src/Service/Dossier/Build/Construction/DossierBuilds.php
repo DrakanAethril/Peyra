@@ -38,6 +38,7 @@ use App\Service\Dossier\Build\Validation\BuildValidator;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\IntraCommunityVatNumber;
+use App\Service\Dossier\Library\TemplateBusy;
 use App\Service\Dossier\Library\TemplateDuplicator;
 use App\Service\Dossier\Library\TemplateFactory;
 use App\Service\Dossier\Library\TemplateStart;
@@ -141,16 +142,20 @@ final readonly class DossierBuilds
             throw new DossierBuildRefused('Ce modèle ne se prolonge pas : '.$refusal->message.' '.$refusal->fix);
         }
 
-        return $this->entityManager->wrapInTransaction(function () use ($author, $source, $title, $connectionId, $now, $raw, $base): DossierBuild {
-            $copy = $this->duplicator->duplicate($source, $author, $now, $title);
-            $build = new DossierBuild($author, $copy, BuildFormat::VERSION, $now, $raw);
-            $this->entityManager->persist($build);
-            $this->entityManager->flush();
-            $this->auditTrail->inDossier($copy, AuditAction::BuildProlonged, $author, \sprintf('Construction commencée %s : prolongement de « %s », au %s', self::via($connectionId), $source->getLibraryTitle(), $base->date->format('d/m/Y')), ['build' => $build->getId(), 'source' => $source->getId(), 'connection' => $connectionId]);
-            $this->entityManager->flush();
+        try {
+            return $this->entityManager->wrapInTransaction(function () use ($author, $source, $title, $connectionId, $now, $raw, $base): DossierBuild {
+                $copy = $this->duplicator->duplicate($source, $author, $now, $title);
+                $build = new DossierBuild($author, $copy, BuildFormat::VERSION, $now, $raw);
+                $this->entityManager->persist($build);
+                $this->entityManager->flush();
+                $this->auditTrail->inDossier($copy, AuditAction::BuildProlonged, $author, \sprintf('Construction commencée %s : prolongement de « %s », au %s', self::via($connectionId), $source->getLibraryTitle(), $base->date->format('d/m/Y')), ['build' => $build->getId(), 'source' => $source->getId(), 'connection' => $connectionId]);
+                $this->entityManager->flush();
 
-            return $build;
-        });
+                return $build;
+            });
+        } catch (TemplateBusy $busy) {
+            throw new DossierBuildRefused($busy->getMessage(), TemplateBusy::RETRY_SECONDS);
+        }
     }
 
     /**
