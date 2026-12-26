@@ -119,6 +119,11 @@ final class ExitRulesTest extends TestCase
         $fields = ExitRules::check($draft, ContractType::FixedTerm, self::day('2026-03-01'), self::day('2026-08-31'), self::day('2026-03-01'));
         self::assertSame([ExitGround::EmployerInitiative, false], [$fields?->ground, $fields?->pensionEntitled]);
 
+        // Step 15.1: a gross misconduct breaks a contract with a term too.
+        $draft = $this->draft('early_termination', '2026-06-05', '2026-06-05');
+        $draft->ground = 'gross_misconduct';
+        self::assertSame(ExitGround::GrossMisconduct, ExitRules::check($draft, ContractType::FixedTerm, self::day('2026-03-01'), self::day('2026-08-31'), self::day('2026-03-01'))?->ground);
+
         $draft = $this->draft('resignation', '2026-04-15', '2026-05-31');
         $draft->ground = 'gross_misconduct';
         $draft->noticeWaivedFrom = '2026-04-01';

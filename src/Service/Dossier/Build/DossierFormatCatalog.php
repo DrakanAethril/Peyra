@@ -573,8 +573,8 @@ final class DossierFormatCatalog
           `early_termination` ou `trial_period`.
         - `sortie.notified_on` (date, facultatif) : la notification.
         - `sortie.exit_on` (date) : le dernier jour.
-        - `sortie.ground` (choix, facultatif) : le motif d’un licenciement, `serious_misconduct`, `gross_misconduct`
-          ou `employer_initiative`.
+        - `sortie.ground` (choix, facultatif) : la qualification d’un licenciement ou d’une rupture anticipée,
+          `serious_misconduct`, `gross_misconduct` ou `employer_initiative`.
         - `sortie.notice_waived_from` (date, facultatif) : la dispense de préavis à partir de ce jour.
         - `sortie.pension_entitled` (booléen, facultatif) : droits à la retraite ouverts.
         MD;

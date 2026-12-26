@@ -1,5 +1,7 @@
-{# Step 9D.5b: the company templates that keep the values noted down on a day, up to the end of its year. #}
+{# Step 9D.5b: the company templates that keep the values noted down on a day, up to the end of its year. A company with several templates is named once (step 15.1). #}
 {% if noted_templates is not empty %}
     {% set noted_on = noted_templates[0].regulatoryAsOf %}
-    <twig:Px:Alert tone="info">{{ noted_templates|map(t => t.company.denomination)|join(', ', ' et ') }} {{ noted_templates|length > 1 ? 'gardent' : 'garde' }}, dans {{ noted_templates|length > 1 ? 'leurs' : 'ses' }} copies aussi, les valeurs relevées le {{ noted_on|date_fr }} jusqu’à la fin de {{ noted_on|date('Y') }} : {{ noted_templates|length > 1 ? 'leurs missions et leurs corrigés' : 'ses missions et ses corrigés' }} ne changent pas.</twig:Px:Alert>
+    {% set names = noted_templates|map(t => t.company.denomination)|reduce((names, name) => name in names ? names : names|merge([name]), []) %}
+    {% set several = names|length > 1 %}
+    <twig:Px:Alert tone="info">{{ names|join(', ', ' et ') }} {{ several ? 'gardent' : 'garde' }}, dans {{ several ? 'leurs' : 'ses' }} copies aussi, les valeurs relevées le {{ noted_on|date_fr }} jusqu’à la fin de {{ noted_on|date('Y') }} : {{ several ? 'leurs missions et leurs corrigés' : 'ses missions et ses corrigés' }} ne changent pas.</twig:Px:Alert>
 {% endif %}

@@ -9,7 +9,7 @@ namespace App\Enum\Payroll;
  * (« faute grave », « faute lourde » : neither notice nor legal indemnity, L1234-1 and L1234-9; the
  * compensatory paid leave stays due, L3141-28), and the early termination of a fixed-term contract by the
  * employer outside the cases the law allows (L1243-4: damages and the end-of-contract indemnity), or for a
- * serious misconduct (neither). Null: the reason alone says it.
+ * serious or a gross misconduct (neither). Null: the reason alone says it.
  */
 enum ExitGround: string
 {
@@ -30,8 +30,7 @@ enum ExitGround: string
     public function allows(ExitReason $reason): bool
     {
         return match ($this) {
-            self::SeriousMisconduct => ExitReason::PersonalDismissal === $reason || ExitReason::EarlyTermination === $reason,
-            self::GrossMisconduct => ExitReason::PersonalDismissal === $reason,
+            self::SeriousMisconduct, self::GrossMisconduct => ExitReason::PersonalDismissal === $reason || ExitReason::EarlyTermination === $reason,
             self::EmployerInitiative => ExitReason::EarlyTermination === $reason,
         };
     }
