@@ -111,6 +111,56 @@ final class BuildPageTest extends WebTestCase
         self::assertSelectorNotExists('form[action$="/abandon"]');
     }
 
+    /** 15.R: a green check with a pièce missing is not published before its author says so; the gesture on the printing is theirs alone. */
+    public function testPublishingWithoutAPieceAsksForItsOwnAnswer(): void
+    {
+        $buildId = $this->tool('dossier_create', ['document' => $this->json('societe')])->int('buildId');
+        $this->settle($buildId);
+        foreach (['ouverture', 'scenario', 'paie-2026-01', 'operations-2026-01', 'operations-2026-02', 'paie-2026-02', 'missions'] as $chunk) {
+            $this->tool('dossier_add', ['buildId' => $buildId, 'document' => $this->json($chunk)]);
+            $this->settle($buildId);
+        }
+        $this->stopJanuary($buildId);
+        $this->tool('dossier_finish', ['buildId' => $buildId]);
+        self::assertTrue($this->client->getContainer()->get(DossierBuildChecking::class)->run($buildId, new \DateTimeImmutable(self::AT)));
+        self::assertSame('to_review', $this->build($buildId)->getState()->value);
+
+        $url = '/teacher/library/builds/'.$buildId;
+        $without = 'Je publie ce modèle sans 1 pièce non imprimée (MV-26-0004)';
+        $page = $this->client->request('GET', $url);
+        self::assertSelectorTextContains('main', '1 pièce n’est pas imprimée');
+        self::assertSelectorTextContains('.px-checks__item.is-warning', 'Pièces');
+        self::assertSelectorTextContains('#build-publish', $without);
+        $token = $this->tokenFrom($page, 'form[action$="/publish"] input[name="_token"]');
+        $this->client->request('POST', $url.'/publish', ['_token' => $token, 'attest' => ['reviewed', 'noRealData']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'La publication demande l’attestation « '.$without.' », ou leur impression.');
+
+        // The same through the connector.
+        $recap = $this->tool('dossier_publish', ['buildId' => $buildId, 'dryRun' => true]);
+        self::assertSame(['MV-26-0004'], $recap->strings('unprintedPieces'));
+        self::assertSame([BuildPublication::REVIEWED, BuildPublication::NO_REAL_DATA, $without], $recap->strings('attestation'));
+        self::assertTrue($this->toolFails('dossier_publish', ['buildId' => $buildId, 'attest' => ['reviewed' => true, 'noRealData' => true]]));
+        self::assertSame('to_review', $this->build($buildId)->getState()->value);
+
+        // « Réessayer l'impression » without the page's token does nothing; asked again, the pièce is awaited and still named.
+        $this->client->request('POST', $url.'/print', ['_token' => 'autre']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertTrue($this->januaryOf($buildId)->isPrintStopped());
+        $this->januaryOf($buildId)->retryPrint(new \DateTimeImmutable(self::AT));
+        $this->entityManager()->flush();
+        self::assertSame(['MV-26-0004'], $this->tool('dossier_publish', ['buildId' => $buildId, 'dryRun' => true])->strings('unprintedPieces'));
+
+        $this->client->request('POST', $url.'/publish', ['_token' => $token, 'attest' => ['reviewed', 'noRealData', 'withoutPieces']]);
+        self::assertResponseRedirects($url);
+        self::assertSame('published', $this->build($buildId)->getState()->value);
+        self::assertFalse($this->januaryOf($buildId)->isPrinting(), 'Rien ne s’imprime plus dans un modèle publié.');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main table', 'Impression arrêtée');
+        self::assertSelectorNotExists('form[action$="/print"]');
+        self::assertSelectorExists('[data-live-frame-poll-value="0"]');
+    }
+
     public function testBackBeforeAChunkFromThePage(): void
     {
         $buildId = $this->tool('dossier_create', ['document' => $this->json('societe')])->int('buildId');
@@ -165,6 +215,8 @@ final class BuildPageTest extends WebTestCase
             $client->request('GET', '/teacher/library/builds/'.$buildId);
             self::assertResponseStatusCodeSame(404, $login);
             $client->request('POST', '/teacher/library/builds/'.$buildId.'/abandon', ['title' => 'x']);
+            self::assertResponseStatusCodeSame(404, $login);
+            $client->request('POST', '/teacher/library/builds/'.$buildId.'/print');
             self::assertResponseStatusCodeSame(404, $login);
         }
     }
@@ -236,19 +288,7 @@ final class BuildPageTest extends WebTestCase
             $this->tool('dossier_add', ['buildId' => $buildId, 'document' => $this->json($chunk)]);
             $this->settle($buildId);
         }
-        $chunk = $this->entityManager()->getRepository(DossierBuildChunk::class)->findOneBy(['build' => $this->build($buildId), 'rank' => 5]) ?? throw new \LogicException('January’s chunk.');
-        $template = $chunk->getBuild()->getTemplate();
-        $this->client->getContainer()->get(DossierContext::class)->within($template, function () use ($template): void {
-            foreach ($this->entityManager()->getRepository(Document::class)->findBy(['dossier' => $template]) as $piece) {
-                (new \ReflectionProperty($piece, 'entry'))->setValue($piece, null); // as if never printed
-            }
-            $this->entityManager()->flush();
-        });
-        $chunk->requestPrintsAgain(new \DateTimeImmutable(self::AT));
-        for ($try = 0; $try <= 2 * DossierBuildChunk::PRINT_TRIES; ++$try) {
-            $chunk->notePrintFailure(new \DateTimeImmutable(self::AT)->modify('+'.(5 * $try).' minutes'));
-        }
-        $this->entityManager()->flush();
+        $this->stopJanuary($buildId);
         self::assertTrue($this->tool('dossier_get', ['buildId' => $buildId])->bool('chunks.4.printStopped'));
 
         $page = $this->client->request('GET', '/teacher/library/builds/'.$buildId);
@@ -332,5 +372,28 @@ final class BuildPageTest extends WebTestCase
     private function gesture(Crawler $page, string $url, string $selector): void
     {
         $this->client->request('POST', $url, ['_token' => $this->tokenFrom($page, $selector)]);
+    }
+
+    private function januaryOf(int $buildId): DossierBuildChunk
+    {
+        return $this->entityManager()->getRepository(DossierBuildChunk::class)->findOneBy(['build' => $this->build($buildId), 'rank' => 5]) ?? throw new \LogicException('January’s chunk.');
+    }
+
+    /** January's pièce as if Peyra had stopped trying to print it. */
+    private function stopJanuary(int $buildId): void
+    {
+        $chunk = $this->januaryOf($buildId);
+        $template = $chunk->getBuild()->getTemplate();
+        $this->client->getContainer()->get(DossierContext::class)->within($template, function () use ($template): void {
+            foreach ($this->entityManager()->getRepository(Document::class)->findBy(['dossier' => $template]) as $piece) {
+                (new \ReflectionProperty($piece, 'entry'))->setValue($piece, null); // as if never printed
+            }
+            $this->entityManager()->flush();
+        });
+        $chunk->requestPrintsAgain(new \DateTimeImmutable(self::AT));
+        for ($try = 0; $try <= 2 * DossierBuildChunk::PRINT_TRIES; ++$try) {
+            $chunk->notePrintFailure(new \DateTimeImmutable(self::AT)->modify('+'.(5 * $try).' minutes'));
+        }
+        $this->entityManager()->flush();
     }
 }

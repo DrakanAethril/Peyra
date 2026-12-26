@@ -64,7 +64,7 @@ Une conversation n’a pas besoin d’être la même du début à la fin. Dans u
 1. Quand tout est envoyé, **Terminer et contrôler** (Claude peut le faire aussi) : Peyra joue la clôture dans une copie, sans rien écrire dans le dossier. Le résultat arrive dans la minute.
 2. **À corriger** : le contrôle a trouvé un écart, et la page le décrit. Un défaut dans une mission se corrige en le demandant à Claude ; un autre se corrige dans le dossier (**Ouvrir le dossier**), puis **Relancer le contrôle**.
 3. **À relire** : le contrôle est vert. **Ouvrez le dossier, lisez ses pièces et ses corrigés** : un contrôle automatique ne remplace pas votre œil.
-4. **Publier** demande deux attestations : vous avez relu le dossier, ses pièces et ses corrigés ; il ne contient aucune donnée réelle. Le modèle devient alors un modèle ordinaire : il se distribue, se partage et se duplique. **Abandonner la construction** (en tapant son titre) supprime le brouillon.
+4. **Publier** demande deux attestations : vous avez relu le dossier, ses pièces et ses corrigés ; il ne contient aucune donnée réelle. Si Peyra n’a pas pu imprimer une pièce, la page la nomme et propose **Réessayer l’impression** ; publier sans elle demande une attestation de plus, car elle ne s’imprimera plus ensuite. Le modèle devient alors un modèle ordinaire : il se distribue, se partage et se duplique. **Abandonner la construction** (en tapant son titre) supprime le brouillon.
 
 Un modèle publié **se prolonge** : demandez à Claude de le prolonger de quelques mois, il part d’une copie.
 

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Build\Construction;
 
+use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
 use App\Enum\Dossier\BuildOperationKind;
 use App\Repository\Document\DocumentRepository;
+use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Dossier\Build\Format\BuildDocumentReader;
@@ -25,7 +27,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * the template went back to a step point.
  *
  * A pièce Gotenberg cannot render holds the others back no more (step 15.2): the pass goes on to the next ones, and fails
- * only when it printed nothing.
+ * only when it printed nothing; the pass after a failed one begins further on, so that five of them at the head of the
+ * chunk hold nothing back either (15.R).
  *
  * A sale's PDF is not printed here: the sales screen renders a validated document's paper on demand.
  */
@@ -41,6 +44,7 @@ final readonly class DossierBuildPrinting
         private InvoiceGenerator $invoices,
         private Documents $documents,
         private DocumentRepository $pieces,
+        private DossierBuildChunkRepository $chunks,
     ) {
     }
 
@@ -51,19 +55,21 @@ final readonly class DossierBuildPrinting
         $template = $build->getTemplate();
         $operations = self::printable($chunk);
 
-        $left = $this->context->within($template, function () use ($template, $operations, $build): bool {
-            $tried = $printed = 0;
-            $failure = null;
+        $failures = $chunk->getPrintFailures();
+
+        $left = $this->context->within($template, function () use ($template, $operations, $build, $failures): bool {
+            $waiting = [];
             foreach ($operations as $operation) {
                 $entry = $this->operations->purchaseEntryOf($template, $operation)
                     ?? throw new \LogicException(\sprintf('The purchase %s of construction %d has its entry.', $operation->facts->text('number'), (int) $build->getId()));
-                if (null !== $this->pieces->findOneByEntry($entry)) {
-                    continue;
+                if (null === $this->pieces->findOneByEntry($entry)) {
+                    $waiting[] = [$operation, $entry];
                 }
-                if (self::PER_PASS === $tried) {
-                    return 0 === $printed && null !== $failure ? throw $failure : true;
-                }
-                ++$tried;
+            }
+            $from = [] === $waiting ? 0 : ($failures * self::PER_PASS) % \count($waiting);
+            $printed = 0;
+            $failure = null;
+            foreach (\array_slice([...\array_slice($waiting, $from), ...\array_slice($waiting, 0, $from)], 0, self::PER_PASS) as [$operation, $entry]) {
                 $invoice = $this->operations->prepare($template, $operation);
                 try {
                     $pieces = $this->invoices->generate($template, $invoice, $build->getAuthor());
@@ -78,11 +84,11 @@ final readonly class DossierBuildPrinting
                 $this->entityManager->flush();
                 ++$printed;
             }
-            if (null !== $failure) {
-                return 0 === $printed ? throw $failure : true;
+            if (0 === $printed && null !== $failure) {
+                throw $failure;
             }
 
-            return false;
+            return $printed < \count($waiting);
         });
         if (!$left) {
             $chunk->markPrinted();
@@ -90,6 +96,19 @@ final readonly class DossierBuildPrinting
         }
 
         return $left;
+    }
+
+    /** @return list<string> the numbers of the pièces the construction asked for and that are not printed, still tried or not */
+    public function missing(DossierBuild $build): array
+    {
+        $numbers = [];
+        foreach ($this->chunks->findInstalled($build) as $chunk) {
+            if ($chunk->isPrinting() || $chunk->isPrintStopped()) {
+                $numbers = [...$numbers, ...$this->waiting($chunk)];
+            }
+        }
+
+        return $numbers;
     }
 
     /** @return list<string> the numbers of the pièces the chunk asks for and that are not printed */

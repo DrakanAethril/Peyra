@@ -24,7 +24,8 @@ use Symfony\Component\Lock\LockFactory;
  * construction, which goes « À relire » when green, « À corriger » otherwise. A check that stops on an error of Peyra's
  * - the rehearsal's transaction escaped, a fact unreadable - is kept as one red line and logged: the construction goes
  * « À corriger » rather than stay « Contrôle en cours », run again every minute (step 10.R1). Pièces Peyra stopped trying to
- * print (step 15.2) are named on a line that stays green: nothing the author corrects in the dossier would print them.
+ * print (step 15.2) are named on a line that stays green: nothing the author corrects in the dossier would print them; the
+ * publication asks for their word on it (DossierBuilds::publish()).
  */
 final readonly class DossierBuildChecking
 {
@@ -83,18 +84,9 @@ final readonly class DossierBuildChecking
 
     private function unprinted(DossierBuild $build): ?BuildCheckLine
     {
-        $numbers = [];
-        foreach ($this->chunks->findInstalled($build) as $chunk) {
-            if ($chunk->isPrintStopped()) {
-                $numbers = [...$numbers, ...$this->printing->waiting($chunk)];
-            }
-        }
-        if ([] === $numbers) {
-            return null;
-        }
-        $more = \count($numbers) - 5;
+        $numbers = $this->printing->missing($build);
 
-        return new BuildCheckLine('PIECES', 'Pièces', [], \sprintf('%d %s, leurs écritures sont là : %s%s. « Réessayer l’impression » avant de publier.', \count($numbers), 1 === \count($numbers) ? 'pièce non imprimée' : 'pièces non imprimées', implode(', ', \array_slice($numbers, 0, 5)), $more > 0 ? \sprintf(' et %d autres', $more) : ''));
+        return [] === $numbers ? null : new BuildCheckLine(BuildPublication::PIECES, 'Pièces', [], \sprintf('%s. Les écritures sont là : « Réessayer l’impression » avant de publier.', BuildPublication::named($numbers)));
     }
 
     private function recover(int $level): void

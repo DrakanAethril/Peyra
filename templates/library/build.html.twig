@@ -13,6 +13,7 @@
 {% set state = build.state %}
 {% set token = csrf_token('library-build-' ~ build.id) %}
 {% set kinds = {person: 'Personne', company: 'Entreprise', address: 'Adresse'} %}
+{% set unprinted = publication ? publication.unprinted : [] %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ template.libraryTitle }}" :trail="[
@@ -52,6 +53,9 @@
             <twig:Px:Alert tone="danger" title="Le contrôle a trouvé des écarts">Corrigez-les dans le dossier (« Ouvrir le dossier »), puis « Relancer le contrôle » ; ou demandez à Claude de le faire.</twig:Px:Alert>
         {% elseif state.value == 'to_review' %}
             <twig:Px:Alert tone="warning" title="À relire avant de publier">Le contrôle est vert. Relisez le dossier, ses pièces et ses corrigés, puis publiez-le ci-dessous.</twig:Px:Alert>
+            {% if unprinted is not empty %}
+                <twig:Px:Alert tone="warning" title="{{ unprinted|length }} {{ unprinted|length > 1 ? 'pièces ne sont pas imprimées' : 'pièce n’est pas imprimée' }}">{{ view.pending ? 'L’impression est en cours : attendez la fin avant de publier.' : '« Réessayer l’impression » se trouve dans la liste des morceaux.' }} Une fois le modèle publié, plus rien ne s’imprime : les étudiants auraient l’écriture sans la pièce.</twig:Px:Alert>
+            {% endif %}
         {% else %}
             <twig:Px:Alert tone="success" title="Modèle publié">Ce modèle est un modèle ordinaire : il se distribue, se partage et se duplique depuis la bibliothèque. Les points d’étape de la construction ont été supprimés.</twig:Px:Alert>
         {% endif %}
@@ -227,7 +231,9 @@
 
         {% if check %}
             <twig:Px:Card title="Contrôle automatique" meta="joué le {{ check.checkedAt|date('d/m/Y H:i') }}">
-                <twig:Px:Checks :items="check.lines|map(line => {state: line.green ? 'passed' : 'blocking', text: line.label, hint: line.faults is not empty ? line.faults|join(' · ') : line.note})"/>
+                <twig:Px:Checks :items="check.lines|map(line => line.code == constant('App\\Service\\Dossier\\Build\\Construction\\BuildPublication::PIECES') and state.value == 'to_review' and unprinted is empty
+                    ? {state: 'passed', text: line.label, hint: 'Imprimées depuis le contrôle.'}
+                    : {state: not line.green ? 'blocking' : (line.code == constant('App\\Service\\Dossier\\Build\\Construction\\BuildPublication::PIECES') ? 'warning' : 'passed'), text: line.label, hint: line.faults is not empty ? line.faults|join(' · ') : line.note})"/>
             </twig:Px:Card>
         {% endif %}
 
@@ -243,7 +249,7 @@
                     <twig:Px:CheckGroup legend="Votre attestation" name="attest" :options="[
                         {value: 'reviewed', label: constant('App\\Service\\Dossier\\Build\\Construction\\BuildPublication::REVIEWED')},
                         {value: 'noRealData', label: constant('App\\Service\\Dossier\\Build\\Construction\\BuildPublication::NO_REAL_DATA')},
-                    ]"/>
+                    ]|merge(unprinted is empty ? [] : [{value: 'withoutPieces', label: publication.withoutPieces}])"/>
                     <div><twig:Px:Button type="submit" variant="primary" icon="send">Publier</twig:Px:Button></div>
                 </form>
             </twig:Px:Card>

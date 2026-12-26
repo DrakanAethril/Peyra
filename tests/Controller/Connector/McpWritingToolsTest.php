@@ -91,7 +91,8 @@ final class McpWritingToolsTest extends WebTestCase
         $recap = $this->tool('dossier_publish', ['buildId' => $buildId, 'dryRun' => true]);
         $answers[] = $recap;
         self::assertTrue($recap->bool('publishable'));
-        self::assertSame(BuildPublication::attestation(), $recap->strings('attestation'));
+        self::assertSame([BuildPublication::REVIEWED, BuildPublication::NO_REAL_DATA], $recap->strings('attestation'));
+        self::assertSame([], $recap->strings('unprintedPieces'));
         self::assertSame('Boulangerie Lumen SARL', $recap->string('names.company'));
         self::assertGreaterThan(0, $recap->count('names.thirdParties'));
         self::assertSame('to_review', $this->build($buildId)->getState()->value, 'Le récapitulatif ne publie rien.');

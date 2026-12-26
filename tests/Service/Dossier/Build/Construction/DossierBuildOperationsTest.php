@@ -124,18 +124,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
     {
         /** @var \ArrayObject<int, string> $refused the numbers the printer refuses */
         $refused = new \ArrayObject(['MV-26-0011']);
-        $http = new MockHttpClient(static function (string $method, string $url, array $options) use ($refused): MockResponse {
-            $body = $options['body'] ?? '';
-            $posted = \is_string($body) ? $body : '';
-            while ($body instanceof \Closure && '' !== ($part = $body(65536))) {
-                \assert(\is_string($part));
-                $posted .= $part;
-            }
-
-            return array_any($refused->getArrayCopy(), static fn (string $number): bool => str_contains($posted, $number)) ? new MockResponse('Unprintable', ['http_code' => 400]) : new MockResponse("%PDF-1.7\n");
-        });
-        $container = self::getContainer();
-        $container->set(PdfRenderer::class, new PdfRenderer($http, $container->get(Environment::class), new NullLogger(), 'http://gotenberg.test', \dirname(__DIR__, 5), new NoPdfMemo()));
+        $this->printer($refused);
 
         $build = $this->scenario('mini');
         $this->add($build, $this->json('mini', 'operations-2026-01'));
@@ -173,6 +162,47 @@ final class DossierBuildOperationsTest extends KernelTestCase
         self::assertSame(0, $this->chunks($build)[4]->getPrintFailures());
         $this->expectException(DossierBuildRefused::class);
         $this->builds()->retryPrint($this->build($build)->getAuthor(), $this->build($build), $at);
+    }
+
+    /** Five pièces the printer refuses at the head of a chunk hold back none of those after them (15.R). */
+    public function testAHeadOfRefusedPiecesHoldsNothingBack(): void
+    {
+        $numbers = array_map(static fn (int $rank): string => \sprintf('MV-26-%04d', 100 + $rank), range(1, DossierBuildPrinting::PER_PASS + 2));
+        /** @var \ArrayObject<int, string> $refused */
+        $refused = new \ArrayObject(\array_slice($numbers, 0, DossierBuildPrinting::PER_PASS));
+        $this->printer($refused);
+        $build = $this->scenario('mini');
+        $this->add($build, $this->json('mini', 'operations-2026-01'));
+        $line = ['designation' => 'Farine T65', 'account' => '601100', 'quantity' => '10', 'price' => '18.50', 'rate' => '5.5'];
+        $this->add($build, (string) json_encode(['format' => 'peyra-dossier/1', 'chunk' => 'operations', 'period' => ['from' => '2026-02-01', 'to' => '2026-02-28'], 'operations' => array_map(
+            static fn (string $number): array => ['kind' => 'purchase', 'date' => '2026-02-03', 'supplier' => 'F0001', 'number' => $number, 'paper' => true, 'lines' => [$line]],
+            $numbers,
+        )], \JSON_THROW_ON_ERROR));
+        $runner = self::getContainer()->get(DossierBuildRunner::class);
+        for ($try = 0; $try < 3; ++$try) {
+            $runner->pass((int) $build->getId(), new \DateTimeImmutable(self::AT));
+        }
+
+        $printing = self::getContainer()->get(DossierBuildPrinting::class);
+        self::assertSame($refused->getArrayCopy(), $printing->waiting($this->chunks($build)[4]));
+        self::assertSame($refused->getArrayCopy(), $printing->missing($this->build($build)));
+    }
+
+    /** @param \ArrayObject<int, string> $refused the numbers Gotenberg refuses to print */
+    private function printer(\ArrayObject $refused): void
+    {
+        $http = new MockHttpClient(static function (string $method, string $url, array $options) use ($refused): MockResponse {
+            $body = $options['body'] ?? '';
+            $posted = \is_string($body) ? $body : '';
+            while ($body instanceof \Closure && '' !== ($part = $body(65536))) {
+                \assert(\is_string($part));
+                $posted .= $part;
+            }
+
+            return array_any($refused->getArrayCopy(), static fn (string $number): bool => str_contains($posted, $number)) ? new MockResponse('Unprintable', ['http_code' => 400]) : new MockResponse("%PDF-1.7\n");
+        });
+        $container = self::getContainer();
+        $container->set(PdfRenderer::class, new PdfRenderer($http, $container->get(Environment::class), new NullLogger(), 'http://gotenberg.test', \dirname(__DIR__, 5), new NoPdfMemo()));
     }
 
     /** One chunk with every nature of step 10.7a the corpus leaves out: stock, credit notes, transfer, entry, unbooked bank line. */
