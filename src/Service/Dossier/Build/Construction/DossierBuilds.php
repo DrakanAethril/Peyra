@@ -205,18 +205,37 @@ final readonly class DossierBuilds
      * The next chunk of a construction « en construction », or its refusal (nothing written): validated against the
      * chunks installed - the history replayed (DossierBuildHistory) -, then kept with its rank, its period and its preview,
      * to install. One chunk installs at a time: one sent while the previous one installs is answered « occupé » and
-     * counts for nothing.
+     * counts for nothing, and so is one sent while another is being received (step 15.2: two at once took one rank).
      *
      * @param mixed    $document     the JSON text received, or its decoded data
      * @param int|null $connectionId the connector's connection that sent it
      *
-     * @throws DossierBuildRefused when the construction is no longer « en construction », or busy installing a chunk
+     * @throws DossierBuildRefused when the construction is no longer « en construction », or busy receiving or installing a chunk
      */
     public function add(User $author, DossierBuild $build, mixed $document, ?int $connectionId, \DateTimeImmutable $now): DossierBuildChunk|BuildRefusal
     {
         if ($build->getAuthor() !== $author) {
             throw new \LogicException('A construction is its author’s alone (DossierBuildVoter).');
         }
+        // Not the runner's lock, held while a chunk installs or prints: a print never holds the next chunk back.
+        $lock = $this->locks->createLock(self::receivingLock((int) $build->getId()), 300.0);
+        if (!$lock->acquire()) {
+            throw new DossierBuildRefused('Un autre morceau de cette construction est en cours de réception : renvoie celui-ci dans un moment.', self::BUSY_SECONDS);
+        }
+        try {
+            return $this->receive($author, $build, $document, $connectionId, $now);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public static function receivingLock(int $buildId): string
+    {
+        return 'dossier-build-receiving-'.$buildId;
+    }
+
+    private function receive(User $author, DossierBuild $build, mixed $document, ?int $connectionId, \DateTimeImmutable $now): DossierBuildChunk|BuildRefusal
+    {
         if (DossierBuildState::Building !== $build->getState()) {
             throw new DossierBuildRefused(\sprintf('La construction est « %s » : elle ne reçoit plus de morceau.', $build->getState()->label()));
         }
