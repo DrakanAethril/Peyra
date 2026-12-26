@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\EInvoicing\EReportingPreparation;
 use App\Entity\Identity\User;
+use App\Entity\Tax\VatSettings;
 use App\Enum\Audit\AuditAction;
 use App\Enum\EInvoicing\EReportingKind;
 use App\Enum\EInvoicing\EReportingPeriodState;
@@ -17,6 +18,7 @@ use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Audit\AuditTrail;
 use App\Service\EInvoicing\EInvoicingSettingsSheet;
 use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Portal\PortalFault;
 use App\Service\Tax\Vat\VatReturns;
@@ -30,6 +32,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * write on the audit trail. The deposit plays EReportingControls like an invoice's: at G and B a failure stops it
  * and nothing is kept, at A and 0 the transmission leaves and is kept with 301 Rejetée; under the dossier's lock,
  * so that two deposits of one period make one 300. Numbers « ER-2026-000001 » run across both kinds.
+ *
+ * @phpstan-type EReportingCalendarLine array{period: EReportingPeriod, state: EReportingPeriodState, deposited: ?EReportingFiling, rejected: int}
  */
 final readonly class EReportingFilings
 {
@@ -59,9 +63,13 @@ final readonly class EReportingFilings
     /** How often its VAT regime transmits a kind, on the dossier's date (dated values `fiscal.ereporting.transactions` and `.payments`). */
     public function frequency(Dossier $dossier, EReportingKind $kind = EReportingKind::Transactions): EReportingFrequency
     {
+        return self::frequencyOf($this->vat->settingsOf($dossier), $this->regulatory->of($dossier)->at($dossier->getDossierDate()), $kind);
+    }
+
+    private static function frequencyOf(VatSettings $settings, RegulatorySnapshot $regulatory, EReportingKind $kind): EReportingFrequency
+    {
         $key = $kind->regulatoryKey();
-        $regime = $this->vat->settingsOf($dossier)->getRegime()->value;
-        $regulatory = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
+        $regime = $settings->getRegime()->value;
         $tree = $regulatory->value($key)->getTree();
         $days = \is_array($tree) && \is_array($tree[$regime] ?? null) && \is_array($tree[$regime]['due_days'] ?? null) ? $tree[$regime]['due_days'] : [];
 
@@ -81,38 +89,97 @@ final readonly class EReportingFilings
      * Every period of a kind from the dossier's entry into the e-reporting to its date, newest first, with where
      * each stands and its transmission accepted; empty before the entry. A fixed number of queries.
      *
-     * @return list<array{period: EReportingPeriod, state: EReportingPeriodState, deposited: ?EReportingFiling, rejected: int}>
+     * @return list<EReportingCalendarLine>
      */
     public function calendar(Dossier $dossier, EReportingKind $kind = EReportingKind::Transactions): array
     {
-        $today = $dossier->getDossierDate();
-        $entry = $this->entryDay($dossier);
-        if (null === $entry || $entry > $today) {
-            return [];
+        return $this->calendars([$dossier], [$kind])[(int) $dossier->getId()]['calendars'][$kind->value];
+    }
+
+    /**
+     * The calendars of several dossiers and the day each entered the e-reporting (step 15.2): the same reading as
+     * calendar(), in the same number of queries whatever the dossiers. The caller reads across them
+     * (DossierContext::across()).
+     *
+     * @param list<Dossier>        $dossiers
+     * @param list<EReportingKind> $kinds
+     *
+     * @return array<int, array{entry: ?\DateTimeImmutable, calendars: array<string, list<EReportingCalendarLine>>}> by dossier
+     */
+    public function calendars(array $dossiers, array $kinds): array
+    {
+        $snapshots = $this->regulatory->onTheDatesOf($dossiers);
+        $entered = $this->settings->effectiveOf($dossiers, $snapshots);
+        $spans = [];
+        foreach ($dossiers as $dossier) {
+            $id = (int) $dossier->getId();
+            $entry = $entered[$id]?->eReportingFrom;
+            if (null !== $entry && $entry <= $dossier->getDossierDate()) {
+                $spans[$id] = [$entry, $dossier->getDossierDate()];
+            }
         }
-        $periods = EReportingPeriods::between($entry, $today, $this->frequency($dossier, $kind));
-        $days = [];
-        if (EReportingKind::Payments === $kind) {
-            $content = $this->payments($dossier, $entry, $today);
-            foreach ($content->b2cPayments as $line) {
-                $days[] = $line->day;
+        $inside = array_values(array_filter($dossiers, static fn (Dossier $dossier): bool => isset($spans[(int) $dossier->getId()])));
+        $settings = $this->vat->settingsByDossier($inside);
+        $transactions = \in_array(EReportingKind::Transactions, $kinds, true) ? $this->sources->transactionDays($spans) : [];
+        // A dossier that opted for VAT on the debits transmits no payment.
+        $invoices = \in_array(EReportingKind::Payments, $kinds, true) ? $this->sources->paidInvoicesOf(array_map(
+            static fn (array $span): \DateTimeImmutable => $span[1],
+            array_filter($spans, static fn (int $id): bool => !$settings[$id]->isServicesOnDebits(), \ARRAY_FILTER_USE_KEY),
+        )) : [];
+        $filings = [] === $inside ? [] : $this->filings->findOfDossiers($inside, $kinds);
+
+        $calendars = [];
+        foreach ($dossiers as $dossier) {
+            $id = (int) $dossier->getId();
+            $lines = [];
+            foreach ($kinds as $kind) {
+                $lines[$kind->value] = !isset($spans[$id]) ? [] : self::lines(
+                    $spans[$id],
+                    self::frequencyOf($settings[$id], $snapshots[$id], $kind),
+                    EReportingKind::Payments === $kind ? self::paymentDays($dossier, $invoices[$id] ?? [], $spans[$id], $settings[$id]->isServicesOnDebits()) : $transactions[$id] ?? [],
+                    array_values(array_filter($filings[$id] ?? [], static fn (EReportingFiling $filing): bool => $kind === $filing->getKind())),
+                );
             }
-            foreach ($content->internationalPayments as $line) {
-                $days[] = $line->paidOn;
-            }
-        } else {
-            foreach ($this->sources->sales($dossier, $entry, $today) as $sale) {
-                if ($sale->individual || !$sale->isDomestic()) {
-                    $days[] = $sale->date;
-                }
-            }
-            foreach ($this->sources->purchases($dossier, $entry, $today, $this->regulatory->of($dossier)->at($today)) as $purchase) {
-                $days[] = $purchase->date;
-            }
+            $calendars[$id] = ['entry' => $entered[$id]?->eReportingFrom, 'calendars' => $lines];
         }
+
+        return $calendars;
+    }
+
+    /**
+     * The days a period may transmit a payment of.
+     *
+     * @param list<EReportingPaidInvoice>                 $invoices
+     * @param array{\DateTimeImmutable, \DateTimeImmutable} $span
+     *
+     * @return list<\DateTimeImmutable>
+     */
+    private static function paymentDays(Dossier $dossier, array $invoices, array $span, bool $debits): array
+    {
+        $content = EReportingPayments::of($invoices, $span[0], $span[1], $dossier->getCompany()->getSiren(), $debits);
+
+        return [
+            ...array_map(static fn (EReportingB2cPaymentLine $line): \DateTimeImmutable => $line->day, $content->b2cPayments),
+            ...array_map(static fn (EReportingPaymentLine $line): \DateTimeImmutable => $line->paidOn, $content->internationalPayments),
+        ];
+    }
+
+    /**
+     * The periods of a span, newest first.
+     *
+     * @param array{\DateTimeImmutable, \DateTimeImmutable} $span
+     * @param list<\DateTimeImmutable>                     $days    those with something to transmit
+     * @param list<EReportingFiling>                       $filings of the kind, oldest first
+     *
+     * @return list<EReportingCalendarLine>
+     */
+    private static function lines(array $span, EReportingFrequency $frequency, array $days, array $filings): array
+    {
+        [$entry, $today] = $span;
+        $periods = EReportingPeriods::between($entry, $today, $frequency);
         $deposited = [];
         $rejected = [];
-        foreach ($this->filings->findOfDossier($dossier, $kind) as $filing) {
+        foreach ($filings as $filing) {
             $key = $filing->getPeriodStart()->format('Y-m-d');
             if ($filing->isDeposited()) {
                 $deposited[$key] = $filing;

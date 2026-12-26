@@ -22,7 +22,7 @@ use App\Service\Shared\Money;
  * then left out and come with the answer that finds the construction at rest.
  *
  * @phpstan-type Month array{month: string, assembled: bool, revenue: ?Money, purchases: ?Money, grossPay: ?Money, vat: ?Money, cash: array<string, Money>, target: ?array{revenue: Money, purchases: Money, payroll: ?Money}}
- * @phpstan-type Row array{chunk: DossierBuildChunk, notes: ?string, origin: string, canRewind: bool}
+ * @phpstan-type Row array{chunk: DossierBuildChunk, notes: ?string, origin: string, canRewind: bool, unprinted: list<string>}
  */
 final readonly class BuildProgress
 {
@@ -30,6 +30,7 @@ final readonly class BuildProgress
         private DossierBuildChunkRepository $chunks,
         private DossierBuildHistory $history,
         private BuildMonthVat $vat,
+        private DossierBuildPrinting $printing,
     ) {
     }
 
@@ -51,6 +52,7 @@ final readonly class BuildProgress
                 'notes' => self::notesOf($chunk),
                 'origin' => null === $chunk->getConnectionId() ? 'À l’écran' : 'Claude, connexion n° '.$chunk->getConnectionId(),
                 'canRewind' => DossierBuildState::Building === $build->getState() && DossierBuildChunkState::Installed === $chunk->getState() && BuildChunkKind::Company !== $chunk->getKind(),
+                'unprinted' => $chunk->isPrintStopped() ? $this->printing->waiting($chunk) : [],
             ];
         }
         $pending = $installing || DossierBuildState::Checking === $build->getState() || null !== $this->chunks->findPrinting($build);

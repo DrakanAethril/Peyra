@@ -41,6 +41,33 @@ final class EReportingFilingRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * Every transmission of several dossiers and kinds, oldest first, by dossier.
+     *
+     * @param list<Dossier>       $dossiers
+     * @param list<EReportingKind> $kinds
+     *
+     * @return array<int, list<EReportingFiling>>
+     */
+    public function findOfDossiers(array $dossiers, array $kinds): array
+    {
+        /** @var list<EReportingFiling> $filings */
+        $filings = $this->createQueryBuilder('f')
+            ->where('f.dossier IN (:dossiers)')
+            ->andWhere('f.kind IN (:kinds)')
+            ->setParameter('dossiers', $dossiers)
+            ->setParameter('kinds', $kinds)
+            ->orderBy('f.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+        $byDossier = [];
+        foreach ($filings as $filing) {
+            $byDossier[(int) $filing->getDossier()->getId()][] = $filing;
+        }
+
+        return $byDossier;
+    }
+
     /** The period's transmission accepted (300), if any. */
     public function findDeposited(Dossier $dossier, EReportingKind $kind, \DateTimeImmutable $periodStart): ?EReportingFiling
     {

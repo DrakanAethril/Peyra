@@ -113,6 +113,13 @@
                                         {% else %}
                                             <br><small class="px-u-muted">Pièces en cours d’impression</small>
                                         {% endif %}
+                                    {% elseif row.unprinted is not empty %}
+                                        <br><twig:Px:Badge tone="danger" label="Impression arrêtée"/> <small class="px-u-muted">Peyra n’a pas pu imprimer {{ row.unprinted|length > 1 ? 'les pièces' : 'la pièce' }} {{ row.unprinted|slice(0, 5)|join(', ') }}{{ row.unprinted|length > 5 ? ' et ' ~ (row.unprinted|length - 5) ~ ' autres' }}. Les écritures sont là ; si l’impression s’arrête encore, prévenez l’administrateur.</small>
+                                        {% if state.value != 'published' %}
+                                            <form method="post" action="{{ path('app_library_build_print', {id: build.id}) }}">
+                                                <twig:Px:Button type="submit" size="sm" icon="rotate-cw" name="_token" value="{{ token }}">Réessayer l’impression</twig:Px:Button>
+                                            </form>
+                                        {% endif %}
                                     {% endif %}
                                 </td>
                                 <td>{{ row.notes ?? '—' }}</td>

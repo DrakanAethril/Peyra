@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Library;
 
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
@@ -11,6 +12,7 @@ use App\Enum\Connector\ConnectorAccess;
 use App\Service\Connector\ConnectorSetting;
 use App\Service\Dossier\Build\Construction\BuildPublication;
 use App\Service\Dossier\Build\Construction\DossierBuildChecking;
+use App\Service\Dossier\DossierContext;
 use App\Tests\Controller\Connector\CallsTheConnector;
 use App\Tests\Support\SignsIn;
 use Doctrine\ORM\EntityManagerInterface;
@@ -196,7 +198,7 @@ final class BuildPageTest extends WebTestCase
         $this->settle($buildId);
         $chunk = $this->entityManager()->getRepository(DossierBuildChunk::class)->findOneBy(['build' => $this->build($buildId)]) ?? throw new \LogicException('The first chunk.');
         (new \ReflectionProperty($chunk, 'printRequestedAt'))->setValue($chunk, new \DateTimeImmutable(self::AT));
-        $chunk->notePrintFailure();
+        $chunk->notePrintFailure(new \DateTimeImmutable(self::AT));
         $this->entityManager()->flush();
 
         $this->client->request('GET', '/teacher/library/builds/'.$buildId);
@@ -207,8 +209,8 @@ final class BuildPageTest extends WebTestCase
         $chunk = $this->entityManager()->find(DossierBuildChunk::class, $chunk->getId()) ?? throw new \LogicException('The chunk.');
         // The empty print pass after the first answer marked the chunk printed: ask again, a second failure on top.
         (new \ReflectionProperty($chunk, 'printRequestedAt'))->setValue($chunk, new \DateTimeImmutable(self::AT));
-        $chunk->notePrintFailure();
-        $chunk->notePrintFailure();
+        $chunk->notePrintFailure(new \DateTimeImmutable(self::AT));
+        $chunk->notePrintFailure(new \DateTimeImmutable(self::AT));
         $this->entityManager()->flush();
         $this->client->request('GET', '/teacher/library/builds/'.$buildId);
         self::assertSelectorTextContains('main table', 'Impression en échec');
@@ -216,13 +218,48 @@ final class BuildPageTest extends WebTestCase
         $this->entityManager()->clear();
         $chunk = $this->entityManager()->find(DossierBuildChunk::class, $chunk->getId()) ?? throw new \LogicException('The chunk.');
         (new \ReflectionProperty($chunk, 'printRequestedAt'))->setValue($chunk, new \DateTimeImmutable(self::AT));
-        $chunk->notePrintFailure();
-        $chunk->notePrintFailure();
+        $chunk->notePrintFailure(new \DateTimeImmutable(self::AT));
+        $chunk->notePrintFailure(new \DateTimeImmutable(self::AT));
         $this->entityManager()->flush();
         self::assertSame(2, $this->tool('dossier_get', ['buildId' => $buildId])->int('chunks.0.printFailures'));
 
         $chunk->notePrintProgress();
         self::assertSame(0, $chunk->getPrintFailures());
+    }
+
+    /** Once Peyra stopped trying (step 15.2): the page names the pièce and offers the gesture; the page rests. */
+    public function testAStoppedPrintingIsNamedAndAskedAgainFromThePage(): void
+    {
+        $buildId = $this->tool('dossier_create', ['document' => $this->json('societe')])->int('buildId');
+        $this->settle($buildId);
+        foreach (['ouverture', 'scenario', 'paie-2026-01', 'operations-2026-01'] as $chunk) {
+            $this->tool('dossier_add', ['buildId' => $buildId, 'document' => $this->json($chunk)]);
+            $this->settle($buildId);
+        }
+        $chunk = $this->entityManager()->getRepository(DossierBuildChunk::class)->findOneBy(['build' => $this->build($buildId), 'rank' => 5]) ?? throw new \LogicException('January’s chunk.');
+        $template = $chunk->getBuild()->getTemplate();
+        $this->client->getContainer()->get(DossierContext::class)->within($template, function () use ($template): void {
+            foreach ($this->entityManager()->getRepository(Document::class)->findBy(['dossier' => $template]) as $piece) {
+                (new \ReflectionProperty($piece, 'entry'))->setValue($piece, null); // as if never printed
+            }
+            $this->entityManager()->flush();
+        });
+        $chunk->requestPrintsAgain(new \DateTimeImmutable(self::AT));
+        for ($try = 0; $try <= 2 * DossierBuildChunk::PRINT_TRIES; ++$try) {
+            $chunk->notePrintFailure(new \DateTimeImmutable(self::AT)->modify('+'.(5 * $try).' minutes'));
+        }
+        $this->entityManager()->flush();
+        self::assertTrue($this->tool('dossier_get', ['buildId' => $buildId])->bool('chunks.4.printStopped'));
+
+        $page = $this->client->request('GET', '/teacher/library/builds/'.$buildId);
+        self::assertSelectorTextContains('main table', 'Impression arrêtée');
+        self::assertSelectorTextContains('main table', 'MV-26-0004');
+        self::assertSelectorExists('[data-live-frame-poll-value="0"]');
+        $this->gesture($page, '/teacher/library/builds/'.$buildId.'/print', 'form[action$="/print"] button');
+        self::assertResponseRedirects('/teacher/library/builds/'.$buildId);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main table', 'Pièces en cours d’impression');
+        self::assertSelectorExists('[data-live-frame-poll-value="2000"]');
     }
 
     public function testTheDepartureWithClaudeSaysTheRightThingToAnOpenAndToAClosedTeacher(): void

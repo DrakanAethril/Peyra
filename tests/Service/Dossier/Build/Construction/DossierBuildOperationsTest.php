@@ -22,16 +22,23 @@ use App\Enum\Identity\EntryBasis;
 use App\Enum\Inventory\StockMovementKind;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Dossier\DossierBuildChunkRepository;
+use App\Service\Dossier\Build\Construction\DossierBuildPrinting;
+use App\Service\Dossier\Build\Construction\DossierBuildRefused;
 use App\Service\Dossier\Build\Construction\DossierBuildRunner;
 use App\Service\Dossier\Build\Construction\DossierBuilds;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\DossierContext;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Shared\Money;
+use App\Service\Shared\Pdf\NoPdfMemo;
 use App\Service\Shared\Pdf\PdfRenderer;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Yaml\Yaml;
+use Twig\Environment;
 
 /**
  * The chunks `operations` installed through the doors (lot 10, step 10.7a), into the brouillard: a purchase is its
@@ -107,6 +114,65 @@ final class DossierBuildOperationsTest extends KernelTestCase
         $this->advance($build);
         self::assertFalse($this->chunks($build)[3]->isPrinting());
         self::assertSame(1, $this->within($template, fn (): int => $this->entityManager->getRepository(Document::class)->count(['dossier' => $template])));
+    }
+
+    /**
+     * A pièce Gotenberg refuses (step 15.2) holds back neither the others of its chunk nor, once the tries are spent, the
+     * chunks after it; Peyra then stops trying, and « Réessayer l'impression » starts again.
+     */
+    public function testAPieceThatCannotBePrintedIsTriedAWhileThenLeftToTheAuthor(): void
+    {
+        /** @var \ArrayObject<int, string> $refused the numbers the printer refuses */
+        $refused = new \ArrayObject(['MV-26-0011']);
+        $http = new MockHttpClient(static function (string $method, string $url, array $options) use ($refused): MockResponse {
+            $body = $options['body'] ?? '';
+            $posted = \is_string($body) ? $body : '';
+            while ($body instanceof \Closure && '' !== ($part = $body(65536))) {
+                \assert(\is_string($part));
+                $posted .= $part;
+            }
+
+            return array_any($refused->getArrayCopy(), static fn (string $number): bool => str_contains($posted, $number)) ? new MockResponse('Unprintable', ['http_code' => 400]) : new MockResponse("%PDF-1.7\n");
+        });
+        $container = self::getContainer();
+        $container->set(PdfRenderer::class, new PdfRenderer($http, $container->get(Environment::class), new NullLogger(), 'http://gotenberg.test', \dirname(__DIR__, 5), new NoPdfMemo()));
+
+        $build = $this->scenario('mini');
+        $this->add($build, $this->json('mini', 'operations-2026-01'));
+        $line = ['designation' => 'Farine T65', 'account' => '601100', 'quantity' => '10', 'price' => '18.50', 'rate' => '5.5'];
+        $this->add($build, (string) json_encode(['format' => 'peyra-dossier/1', 'chunk' => 'operations', 'period' => ['from' => '2026-02-01', 'to' => '2026-02-28'], 'operations' => [
+            ['kind' => 'purchase', 'date' => '2026-02-03', 'supplier' => 'F0001', 'number' => 'MV-26-0011', 'paper' => true, 'lines' => [$line]],
+            ['kind' => 'purchase', 'date' => '2026-02-04', 'supplier' => 'F0001', 'number' => 'MV-26-0012', 'paper' => true, 'lines' => [$line]],
+        ]], \JSON_THROW_ON_ERROR));
+        $template = $this->template($build);
+        $printed = fn (string $number): bool => null !== $this->within($template, fn (): ?Document => $this->entityManager->getRepository(Document::class)->findOneBy(['dossier' => $template, 'entry' => $this->entry($template, $number)]));
+        self::assertTrue($printed('MV-26-0012'), 'La pièce suivante est imprimée.');
+        self::assertFalse($printed('MV-26-0011'));
+
+        // Tried on, a quarter of an hour: Gotenberg may only be away.
+        $runner = self::getContainer()->get(DossierBuildRunner::class);
+        $at = new \DateTimeImmutable(self::AT);
+        for ($try = 0; $try < 15; ++$try) {
+            $runner->pass((int) $build->getId(), $at = $at->modify('+1 minute'));
+        }
+        self::assertTrue($this->chunks($build)[4]->isPrinting());
+        self::assertFalse($this->chunks($build)[4]->isPrintStopped());
+        $runner->pass((int) $build->getId(), new \DateTimeImmutable(self::AT)->modify('+61 minutes'));
+        $chunk = $this->chunks($build)[4];
+        self::assertTrue($chunk->isPrintStopped());
+        self::assertNull(self::getContainer()->get(DossierBuildChunkRepository::class)->findPrinting($this->build($build)), 'Plus rien n’est réessayé tout seul.');
+        self::assertSame(['MV-26-0011'], self::getContainer()->get(DossierBuildPrinting::class)->waiting($chunk));
+
+        // Asked again: from nothing, and through this time.
+        $refused->exchangeArray([]);
+        $this->builds()->retryPrint($this->build($build)->getAuthor(), $this->build($build), $at);
+        self::assertTrue($this->chunks($build)[4]->isPrinting());
+        $this->advance($build);
+        self::assertTrue($printed('MV-26-0011'));
+        self::assertFalse($this->chunks($build)[4]->isPrintStopped());
+        self::assertSame(0, $this->chunks($build)[4]->getPrintFailures());
+        $this->expectException(DossierBuildRefused::class);
+        $this->builds()->retryPrint($this->build($build)->getAuthor(), $this->build($build), $at);
     }
 
     /** One chunk with every nature of step 10.7a the corpus leaves out: stock, credit notes, transfer, entry, unbooked bank line. */

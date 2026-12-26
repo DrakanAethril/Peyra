@@ -71,7 +71,7 @@
 {% endblock %}
 
 {% block page %}
-    <div data-controller="payslip" data-action="input->payslip#changed">
+    <div class="px-stack" data-controller="payslip" data-action="input->payslip#changed">
         <div data-payslip-target="unsaved" tabindex="-1" hidden>
             <twig:Px:Alert tone="warning">Le bulletin a changé : enregistrez-le d’abord (F10) avant de le valider ou de passer à un autre salarié.</twig:Px:Alert>
         </div>

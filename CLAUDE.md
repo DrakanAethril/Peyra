@@ -97,8 +97,8 @@ the files after it under `bin/phpunit`.
 the other track share: a full disk stops MariaDB mid-test (« server has gone away »). `var/log/*.log`
 are the usual culprits; empty them (`: > var/log/test.log` inside the container) rather than prune.
 
-Application commands (`src/Command/`). **Nine are scheduled** (`app:restore-points:advance`,
-`app:distribution:advance`, `app:mission:advance`, `app:fec-import:advance`, `app:sage-deposits:advance`, `app:dossier-build:advance`, `app:take-away:advance` and `app:exam:settle`, every minute; `app:connector:purge`, daily): `App\Scheduler\PeyraSchedule` holds the list, and
+Application commands (`src/Command/`). **Ten are scheduled** (`app:restore-points:advance`,
+`app:distribution:advance`, `app:mission:advance`, `app:fec-import:advance`, `app:sage-deposits:advance`, `app:dossier-build:advance`, `app:take-away:advance` and `app:exam:settle`, every minute; `app:connector:purge` and `app:storage:sweep`, daily): `App\Scheduler\PeyraSchedule` holds the list, and
 `PeyraScheduleTest` pins it, so adding a task is a decision the test makes visible.
 
 | Command | Role |
@@ -125,6 +125,7 @@ Application commands (`src/Command/`). **Nine are scheduled** (`app:restore-poin
 | `app:take-away:prepare` | Not scheduled: launched by the previous one, or by hand in dev. Prepares the waiting archives one after the other (`--seconds`, 1200 by default), under one lock |
 | `app:exam:settle` | **Scheduled every minute.** Writes the ends of the exam candidates whose time is over and nobody's request wrote (journal « temps écoulé », mission handed in, dossier's trail): the dossiers are frozen at the deadline whether it runs or not (step 6.1b) |
 | `app:connector:purge` | **Scheduled daily (04:17).** The Claude connector's retention: OAuth codes and tokens expired for 30 days, clients nobody consented to after 30 days. Keeps every connection (`OAuthGrant`); the one scheduled deletion `PeyraScheduleTest` names, and it touches no dossier, account or enrolment |
+| `app:storage:sweep [--dry-run]` | **Scheduled daily (04:47).** Deletes the files older than 30 days under the number of a dossier that does not exist (a copy killed, an upload crossing a deletion), at most 500 a run (`OrphanFiles`, step 15.2): never a file of a dossier that exists or is being made in an open transaction, nothing outside `dossiers/`, nothing at all when the base names no file of this storage |
 | `app:restore-points:advance` | **Scheduled every minute.** Finishes the restore points still in preparation and the returns still running that a request left (a worker restarted); usually finds nothing. Takes each dossier's lock |
 | `app:test:parallel-databases` | **Test only.** Copies the migrated `peyra_test` into `peyra_test1`… for ParaTest (tests/README.md) |
 
@@ -1157,7 +1158,8 @@ Lot 1, step 1.8c (design-ux.md § 4.2), held by code in `src/Service/Dossier/Dis
 - Moving the date of a distribution goes through `DossierDates::move()` dossier by dossier, for those the
   teacher may date (`DossierVoter::SET_DATE`: a teacher of the class this year); withdrawing deletes each
   dossier through `DossierEraser::deleteDossier()` (the copies detached first: the unit of work must not
-  hold a dossier it deletes), after the title is typed.
+  hold a dossier it deletes), after the title is typed - in one transaction, its dossiers locked first, made again after a
+  deadlock (step 15.2): the class may be typing.
 
 ## Classe › Dossiers and the reset (built at step 1.8d)
 

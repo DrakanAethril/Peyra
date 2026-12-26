@@ -10,15 +10,20 @@ use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\User;
 use App\Entity\Sales\SalesDocument;
 use App\Enum\Banking\PaymentDirection;
+use App\Enum\Dossier\DossierKind;
 use App\Enum\Tax\VatRegime;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Service\Banking\Payment\PaymentRequest;
 use App\Service\Banking\Payment\Payments;
+use App\Service\Dossier\ClassDossiers;
 use App\Service\Dossier\DossierContext;
+use App\Service\EInvoicing\EReporting\ClassEReporting;
+use App\Service\EInvoicing\EReporting\ClassEReportingRow;
 use App\Service\Identity\SchoolClasses;
 use App\Service\Shared\Money;
 use App\Service\Tax\Vat\VatReturns;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -105,6 +110,33 @@ final class EReportingPaymentsTest extends WebTestCase
         self::assertStringContainsString('Encaissé le 20/03/2026 · 20 %', $rows->eq(1)->text());
         self::assertStringContainsString('Non déposée', $rows->eq(1)->text());
         self::assertSelectorTextContains('main', '1 ligne diffère');
+
+        // Step 15.2: as many queries for one dossier as for three, and the same figures.
+        $container = $client->getContainer();
+        $ids = [$dossier->getId()];
+        foreach (['Menuiserie Lucas', 'Menuiserie Manon'] as $name) {
+            $other = $this->savedDossier(DossierKind::Template, null, null, $name);
+            $this->enterEReporting($client, $other);
+            $ids[] = $other->getId();
+        }
+        /** @var DebugDataHolder $holder */
+        $holder = $container->get('doctrine.debug_data_holder');
+        $counts = $figures = [];
+        foreach ([1, 3] as $many) {
+            $entityManager = $container->get(EntityManagerInterface::class);
+            $entityManager->clear();
+            $some = $container->get(ClassDossiers::class)->rowsOf(array_map(static fn (?int $id): Dossier => $entityManager->find(Dossier::class, $id) ?? throw new \LogicException('Saved.'), \array_slice($ids, 0, $many)));
+            $holder->reset();
+            $read = $container->get(ClassEReporting::class)->of($some);
+            $counts[] = \count($holder->getData()['default'] ?? []);
+            self::assertCount($many, $read);
+            $own = array_find($read, static fn (ClassEReportingRow $row): bool => $dossier->getId() === $row->row->dossier->getId()) ?? throw new \LogicException('Read.');
+            $figures[] = [$own->due, $own->filed, $own->late, $own->rejected];
+        }
+        self::assertSame($counts[0], $counts[1]);
+        self::assertLessThanOrEqual(10, $counts[0]);
+        self::assertSame($figures[0], $figures[1]);
+        self::assertSame(1, $figures[0][1]);
     }
 
     public function testADossierOnTheDebitsTransmitsNoPayment(): void

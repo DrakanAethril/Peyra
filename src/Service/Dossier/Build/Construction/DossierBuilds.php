@@ -38,6 +38,7 @@ use App\Service\Dossier\Build\Validation\BuildValidator;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\IntraCommunityVatNumber;
+use App\Service\Dossier\Library\TemplateBusy;
 use App\Service\Dossier\Library\TemplateDuplicator;
 use App\Service\Dossier\Library\TemplateFactory;
 use App\Service\Dossier\Library\TemplateStart;
@@ -141,16 +142,20 @@ final readonly class DossierBuilds
             throw new DossierBuildRefused('Ce modèle ne se prolonge pas : '.$refusal->message.' '.$refusal->fix);
         }
 
-        return $this->entityManager->wrapInTransaction(function () use ($author, $source, $title, $connectionId, $now, $raw, $base): DossierBuild {
-            $copy = $this->duplicator->duplicate($source, $author, $now, $title);
-            $build = new DossierBuild($author, $copy, BuildFormat::VERSION, $now, $raw);
-            $this->entityManager->persist($build);
-            $this->entityManager->flush();
-            $this->auditTrail->inDossier($copy, AuditAction::BuildProlonged, $author, \sprintf('Construction commencée %s : prolongement de « %s », au %s', self::via($connectionId), $source->getLibraryTitle(), $base->date->format('d/m/Y')), ['build' => $build->getId(), 'source' => $source->getId(), 'connection' => $connectionId]);
-            $this->entityManager->flush();
+        try {
+            return $this->entityManager->wrapInTransaction(function () use ($author, $source, $title, $connectionId, $now, $raw, $base): DossierBuild {
+                $copy = $this->duplicator->duplicate($source, $author, $now, $title);
+                $build = new DossierBuild($author, $copy, BuildFormat::VERSION, $now, $raw);
+                $this->entityManager->persist($build);
+                $this->entityManager->flush();
+                $this->auditTrail->inDossier($copy, AuditAction::BuildProlonged, $author, \sprintf('Construction commencée %s : prolongement de « %s », au %s', self::via($connectionId), $source->getLibraryTitle(), $base->date->format('d/m/Y')), ['build' => $build->getId(), 'source' => $source->getId(), 'connection' => $connectionId]);
+                $this->entityManager->flush();
 
-            return $build;
-        });
+                return $build;
+            });
+        } catch (TemplateBusy $busy) {
+            throw new DossierBuildRefused($busy->getMessage(), TemplateBusy::RETRY_SECONDS);
+        }
     }
 
     /**
@@ -200,18 +205,37 @@ final readonly class DossierBuilds
      * The next chunk of a construction « en construction », or its refusal (nothing written): validated against the
      * chunks installed - the history replayed (DossierBuildHistory) -, then kept with its rank, its period and its preview,
      * to install. One chunk installs at a time: one sent while the previous one installs is answered « occupé » and
-     * counts for nothing.
+     * counts for nothing, and so is one sent while another is being received (step 15.2: two at once took one rank).
      *
      * @param mixed    $document     the JSON text received, or its decoded data
      * @param int|null $connectionId the connector's connection that sent it
      *
-     * @throws DossierBuildRefused when the construction is no longer « en construction », or busy installing a chunk
+     * @throws DossierBuildRefused when the construction is no longer « en construction », or busy receiving or installing a chunk
      */
     public function add(User $author, DossierBuild $build, mixed $document, ?int $connectionId, \DateTimeImmutable $now): DossierBuildChunk|BuildRefusal
     {
         if ($build->getAuthor() !== $author) {
             throw new \LogicException('A construction is its author’s alone (DossierBuildVoter).');
         }
+        // Not the runner's lock, held while a chunk installs or prints: a print never holds the next chunk back.
+        $lock = $this->locks->createLock(self::receivingLock((int) $build->getId()), 300.0);
+        if (!$lock->acquire()) {
+            throw new DossierBuildRefused('Un autre morceau de cette construction est en cours de réception : renvoie celui-ci dans un moment.', self::BUSY_SECONDS);
+        }
+        try {
+            return $this->receive($author, $build, $document, $connectionId, $now);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public static function receivingLock(int $buildId): string
+    {
+        return 'dossier-build-receiving-'.$buildId;
+    }
+
+    private function receive(User $author, DossierBuild $build, mixed $document, ?int $connectionId, \DateTimeImmutable $now): DossierBuildChunk|BuildRefusal
+    {
         if (DossierBuildState::Building !== $build->getState()) {
             throw new DossierBuildRefused(\sprintf('La construction est « %s » : elle ne reçoit plus de morceau.', $build->getState()->label()));
         }
@@ -336,6 +360,24 @@ final readonly class DossierBuilds
         }
         $build->startChecking();
         $this->auditTrail->inDossier($build->getTemplate(), AuditAction::BuildCheckRequested, $author, 'Contrôle automatique relancé '.self::via($connectionId), ['build' => $build->getId(), 'connection' => $connectionId]);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * « Réessayer l'impression » (step 15.2): the pièces Peyra stopped trying to print are tried again in the background.
+     *
+     * @throws DossierBuildRefused when no printing is stopped, or once the template is published
+     */
+    public function retryPrint(User $author, DossierBuild $build, \DateTimeImmutable $now): void
+    {
+        $this->expectAuthor($author, $build);
+        $stopped = DossierBuildState::Published === $build->getState() ? [] : array_filter($this->chunks->findInstalled($build), static fn (DossierBuildChunk $chunk): bool => $chunk->isPrintStopped());
+        if ([] === $stopped) {
+            throw new DossierBuildRefused('Aucune impression n’est arrêtée sur cette construction.');
+        }
+        foreach ($stopped as $chunk) {
+            $chunk->retryPrint($now);
+        }
         $this->entityManager->flush();
     }
 

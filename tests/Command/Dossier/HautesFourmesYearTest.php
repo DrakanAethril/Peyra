@@ -314,9 +314,9 @@ final class HautesFourmesYearTest extends KernelTestCase
         self::assertSame(['H05' => 6.0, 'H12' => 0.0, 'H13' => 0.0] + $all, ['H05' => $taken['H05'], 'H12' => $taken['H12'], 'H13' => $taken['H13']] + $taken);
         // Mission M6 (step 9D.C): kept at 12,70 on 01/11, H08 would be 0,10 an hour short of the new grid; this template raises him.
         self::assertSame(['2026-10', '2026-11', '2026-12'], array_keys($minimums));
-        self::assertStringContainsString('12,7 €', $minimums['2026-10'][0]);
+        self::assertStringContainsString('12,70 €', $minimums['2026-10'][0]);
         self::assertStringContainsString('niveau II-2 (12,55', $minimums['2026-10'][1]);
-        self::assertStringContainsString('12,8 €', $minimums['2026-11'][0]);
+        self::assertStringContainsString('12,80 €', $minimums['2026-11'][0]);
         self::assertStringContainsString('niveau II-2 (12,80', $minimums['2026-11'][1]);
     }
 

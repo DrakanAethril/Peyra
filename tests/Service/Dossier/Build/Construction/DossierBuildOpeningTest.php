@@ -31,6 +31,7 @@ use App\Service\Dossier\DossierContext;
 use App\Service\Shared\Money;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -133,6 +134,19 @@ final class DossierBuildOpeningTest extends KernelTestCase
         self::assertCount(1, $this->chunks($build));
 
         $this->advance($build);
+        // Another one being received at this very moment (step 15.2): both would take the rank 2.
+        $receiving = self::getContainer()->get(LockFactory::class)->createLock(DossierBuilds::receivingLock((int) $build->getId()));
+        self::assertTrue($receiving->acquire());
+        try {
+            $this->builds()->add($this->teacher, $this->build($build), $this->json('mini', 'ouverture'), 12, new \DateTimeImmutable(self::AT));
+            self::fail('Un autre morceau est en cours de réception.');
+        } catch (DossierBuildRefused $busy) {
+            self::assertSame(DossierBuilds::BUSY_SECONDS, $busy->retryAfterSeconds);
+            self::assertStringContainsString('en cours de réception', $busy->getMessage());
+        } finally {
+            $receiving->release();
+        }
+        self::assertCount(1, $this->chunks($build));
         $chunk = $this->builds()->add($this->teacher, $this->build($build), $this->json('mini', 'ouverture'), 12, new \DateTimeImmutable(self::AT));
         self::assertInstanceOf(DossierBuildChunk::class, $chunk);
         self::assertSame(2, $chunk->getRank());

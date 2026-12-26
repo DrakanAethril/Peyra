@@ -15,6 +15,7 @@ use App\Service\Accounting\Fec\Import\FecImportQueue;
 use App\Service\Connector\ConnectorPasswords;
 use App\Service\Connector\ConnectorSetting;
 use App\Service\Dossier\Library\EmptyTemplateDraft;
+use App\Service\Dossier\Library\TemplateBusy;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateDuplicator;
 use App\Service\Dossier\Library\TemplateFactory;
@@ -57,10 +58,14 @@ final class NewTemplateController extends AbstractController
             if (null === $template || !$this->isGranted(TemplateVoter::DUPLICATE, $template)) {
                 $error = 'Choisissez le modèle à copier dans la liste.';
             } else {
-                $copy = $duplicator->duplicate($template, $me, $clock->now(), $title);
-                $this->addFlash('status', \sprintf('Modèle « %s » créé, copie de « %s ».', $copy->getLibraryTitle(), $template->getLibraryTitle()));
+                try {
+                    $copy = $duplicator->duplicate($template, $me, $clock->now(), $title);
+                    $this->addFlash('status', \sprintf('Modèle « %s » créé, copie de « %s ».', $copy->getLibraryTitle(), $template->getLibraryTitle()));
 
-                return $this->redirectToRoute('app_library_template', ['dossier' => $copy->getId()], Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute('app_library_template', ['dossier' => $copy->getId()], Response::HTTP_SEE_OTHER);
+                } catch (TemplateBusy $busy) {
+                    $error = $busy->getMessage();
+                }
             }
         }
 

@@ -13,6 +13,7 @@ use App\Repository\Dossier\RestorePointRepository;
 use App\Security\Voter\DossierVoter;
 use App\Security\Voter\TemplateVoter;
 use App\Service\Dossier\DossierContents;
+use App\Service\Dossier\Library\TemplateBusy;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateCardDraft;
 use App\Service\Dossier\Library\TemplateCards;
@@ -77,7 +78,13 @@ final class TemplateController extends AbstractController
         if (!$dossier->isTemplate() || !$this->isGranted(TemplateVoter::DUPLICATE, $dossier) || !$this->isCsrfTokenValid('library-duplicate-'.$dossier->getId(), $request->request->getString('_token'))) {
             throw new NotFoundHttpException('Not a template you read.');
         }
-        $copy = $duplicator->duplicate($dossier, $me, $clock->now());
+        try {
+            $copy = $duplicator->duplicate($dossier, $me, $clock->now());
+        } catch (TemplateBusy $busy) {
+            $this->addFlash('status', $busy->getMessage());
+
+            return $this->redirectToRoute('app_library_template', ['dossier' => $dossier->getId()], Response::HTTP_SEE_OTHER);
+        }
         $this->addFlash('status', \sprintf('Modèle « %s » créé, copie de « %s ».', $copy->getLibraryTitle(), $dossier->getLibraryTitle()));
 
         return $this->redirectToRoute('app_library_template', ['dossier' => $copy->getId()], Response::HTTP_SEE_OTHER);

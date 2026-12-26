@@ -7,7 +7,7 @@ import { Controller } from '@hotwired/stimulus';
  * - the lines are a grid: Entrée in a cell goes to the next open cell (Tab visits them too), F9 / F10
  *   post the payslip - the elements of the month and the cells typed - which calculates it again;
  * - Ctrl+Suppr on a line removes its rubrique - the server refuses one the law makes due, and
- *   says so; Inser opens the list of the rubriques to add (a button of the head);
+ *   says so, the focus back on it, or on the line beside the one removed; Inser opens the list of the rubriques to add (a button of the head);
  * - what was typed and not saved holds the way to another employee (Ctrl ↑ / Ctrl ↓, the list) and
  *   the validation: F10 first, as the status line says;
  * - a list of employees longer than its card opens on the one shown.
@@ -93,13 +93,22 @@ export default class extends Controller {
         if (!this.hasFormTarget) {
             return;
         }
-        const field = document.createElement('input');
-        field.type = 'hidden';
-        field.name = 'remove';
-        field.value = line.dataset.code;
-        this.formTarget.append(field);
+        const lines = this.lineTargets;
+        const beside = lines[lines.indexOf(line) + 1] ?? lines[lines.indexOf(line) - 1];
+        this.post('remove', line.dataset.code);
+        if (beside) {
+            this.post('line', beside.dataset.code);
+        }
         this.dirty = false;
         this.formTarget.requestSubmit();
+    }
+
+    post(name, value) {
+        const field = document.createElement('input');
+        field.type = 'hidden';
+        field.name = name;
+        field.value = value;
+        this.formTarget.append(field);
     }
 
     explainCurrent() {

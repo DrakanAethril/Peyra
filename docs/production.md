@@ -782,6 +782,7 @@ un dossier, un compte ou une inscription.
 | `app:take-away:advance` | chaque minute | lance la préparation des archives « Emporter le dossier » demandées, dans un processus à part et de faible priorité (`app:take-away:prepare`), et rend la main aussitôt : les autres tâches n'attendent pas |
 | `app:exam:settle` | chaque minute | écrit la fin des candidats d'une épreuve dont le temps est écoulé et qu'aucune page n'a encore écrite (journal de l'épreuve, mission rendue, piste d'audit) ; le dossier est figé à l'échéance qu'elle passe ou non |
 | `app:connector:purge` | chaque jour à 4 h 17 | supprime les codes et jetons du connecteur Claude expirés depuis plus de 30 jours, et les clients enregistrés que personne n'a jamais autorisés ; garde chaque connexion (« Connexions à Claude »), ne touche à aucun dossier |
+| `app:storage:sweep` | chaque jour à 4 h 47 | supprime du stockage les fichiers de plus de 30 jours rangés sous le numéro d'un dossier qui n'existe pas (une copie coupée net, un envoi arrivé pendant une suppression), 500 au plus par passage, et les nomme par numéro de dossier ; jamais un fichier d'un dossier qui existe ou en train de se créer, ni rien hors de `dossiers/`. Si la base ne connaît aucun fichier de ce stockage, rien n'est supprimé et l'erreur est journalisée. `--dry-run` dit ce qui partirait |
 
 Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le travail courant (les
 écrans font le leur dans la requête). Ce qu'il faut savoir :

@@ -18,6 +18,7 @@ final class TakeAwayContents
             ...($scope->opens(MissionModule::Closing) ? ['bilan, compte de résultat et soldes intermédiaires de gestion'] : []),
             ...($scope->opensAssets() ? ['immobilisations'] : []),
             ...($scope->opens(MissionModule::Payroll) ? ['livre de paie'] : []),
+            ...($scope->opensEReporting() ? ['tickets Z et e-reporting transmis, s’il y en a'] : []),
         ];
 
         return array_values(array_filter([

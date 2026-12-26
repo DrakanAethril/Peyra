@@ -22,6 +22,11 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_dossier_build_chunk_rank', columns: ['build_id', 'chunk_rank'])]
 class DossierBuildChunk
 {
+    /** Failed print passes in a row, and how long they lasted, before Peyra stops trying by itself (step 15.2). */
+    public const int PRINT_TRIES = 10;
+
+    public const string PRINT_PATIENCE = '+1 hour';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -99,7 +104,10 @@ class DossierBuildChunk
     #[ORM\Column(nullable: true)]
     private ?int $printFailures = null;
 
-    /** Set while its pièces wait for the print pass (conception § 17.5.2, « l'impression attend »). */
+    /**
+     * Set while its pièces wait for the print pass (conception § 17.5.2, « l'impression attend »); while print passes fail,
+     * the first of them. Null with failures counted: Peyra stopped trying (step 15.2), its author asks again.
+     */
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $printRequestedAt = null;
 
@@ -251,6 +259,7 @@ class DossierBuildChunk
     {
         $this->state = DossierBuildChunkState::Rewound;
         $this->printRequestedAt = null;
+        $this->printFailures = null;
         $this->stepPoint = null;
     }
 
@@ -327,9 +336,34 @@ class DossierBuildChunk
         $this->printFailures = null;
     }
 
-    public function notePrintFailure(): void
+    /**
+     * A print pass that printed nothing. The page of the construction runs passes while it is looked at, far more often
+     * than the scheduled command: the tries count only once they lasted, so that Gotenberg away a few minutes stops nothing.
+     */
+    public function notePrintFailure(\DateTimeImmutable $at): void
     {
+        if (null === $this->printFailures) {
+            $this->printRequestedAt = $at;
+        }
         $this->printFailures = ($this->printFailures ?? 0) + 1;
+        if ($this->printFailures >= self::PRINT_TRIES && null !== $this->printRequestedAt && $at >= $this->printRequestedAt->modify(self::PRINT_PATIENCE)) {
+            $this->printRequestedAt = null;
+        }
+    }
+
+    /** Peyra stopped trying to print its pièces: some may never have been. */
+    public function isPrintStopped(): bool
+    {
+        return DossierBuildChunkState::Installed === $this->state && null === $this->printRequestedAt && null !== $this->printFailures;
+    }
+
+    /** « Réessayer l'impression »: the tries start again from nothing. */
+    public function retryPrint(\DateTimeImmutable $at): void
+    {
+        if ($this->isPrintStopped()) {
+            $this->printRequestedAt = $at;
+            $this->printFailures = null;
+        }
     }
 
     /** A pass that printed something: the failures before it were passing ones. */
@@ -348,6 +382,7 @@ class DossierBuildChunk
     {
         if (($this->installation['prints'] ?? 0) > 0) {
             $this->printRequestedAt = $at;
+            $this->printFailures = null;
         }
     }
 }

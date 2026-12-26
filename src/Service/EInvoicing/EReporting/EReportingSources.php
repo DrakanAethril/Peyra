@@ -28,6 +28,7 @@ use App\Service\Tax\Vat\VatItem;
 use App\Service\Tax\Vat\VatLineFact;
 use App\Service\Tax\Vat\VatOperation;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * What the e-reporting of a period reads (lot 6, step 6.3h), in a fixed number of queries:
@@ -58,31 +59,105 @@ final readonly class EReportingSources
     }
 
     /**
+     * The days on which each dossier has something its transactions transmit - a sale to a private customer or outside
+     * France, a day of the till, a foreign purchase -, between its two days: sales() and purchases() read for the
+     * calendars alone, in three queries whatever the dossiers.
+     *
+     * @param array<int, array{\DateTimeImmutable, \DateTimeImmutable}> $spans a dossier's id => its first and last days
+     *
+     * @return array<int, list<\DateTimeImmutable>>
+     */
+    public function transactionDays(array $spans): array
+    {
+        if ([] === $spans) {
+            return [];
+        }
+        $from = min(array_column($spans, 0))->format('Y-m-d');
+        $to = max(array_column($spans, 1))->format('Y-m-d');
+        $read = static function (QueryBuilder $query, string $alias) use ($spans, $from, $to): array {
+            /** @var list<array{dossier: int|string, day: \DateTimeImmutable, individual?: bool, country?: string}> $rows */
+            $rows = $query->distinct()
+                ->addSelect('IDENTITY('.$alias.'.dossier) AS dossier')
+                ->andWhere($alias.'.dossier IN (:dossiers)')
+                ->setParameter('dossiers', array_keys($spans))
+                ->setParameter('from', $from)
+                ->setParameter('to', $to)
+                ->getQuery()
+                ->getResult();
+
+            return $rows;
+        };
+        $sales = $read($this->entityManager->createQueryBuilder()
+            ->select('d.date AS day', 'c.individual', 'c.country')
+            ->from(SalesDocument::class, 'd')
+            ->join('d.customer', 'c')
+            ->where('d.state = :validated')
+            ->andWhere('d.type IN (:types)')
+            ->andWhere('d.internalCancellation = false')
+            ->andWhere('d.date BETWEEN :from AND :to')
+            ->setParameter('validated', SalesDocumentState::Validated)
+            ->setParameter('types', [SalesDocumentType::Invoice, SalesDocumentType::CreditNote, SalesDocumentType::Deposit]), 'd');
+        $rows = [
+            ...array_filter($sales, static fn (array $sale): bool => ($sale['individual'] ?? false) || !\in_array($sale['country'] ?? '', EReportingSale::DOMESTIC, true)),
+            ...$read($this->entityManager->createQueryBuilder()
+                ->select('r.day AS day')
+                ->from(TillReport::class, 'r')
+                ->where('r.day BETWEEN :from AND :to'), 'r'),
+            ...$read($this->foreignPurchases()->select('p.documentDate AS day'), 'p'),
+        ];
+        $days = [];
+        foreach ($rows as ['dossier' => $dossier, 'day' => $day]) {
+            [$first, $last] = $spans[(int) $dossier];
+            if ($day >= $first && $day <= $last) {
+                $days[(int) $dossier][] = $day;
+            }
+        }
+
+        return $days;
+    }
+
+    /**
      * The invoices whose VAT is due on receipt issued by `$to`, with their payments.
      *
      * @return list<EReportingPaidInvoice>
      */
     public function paidInvoices(Dossier $dossier, \DateTimeImmutable $to): array
     {
+        return $this->paidInvoicesOf([(int) $dossier->getId() => $to])[(int) $dossier->getId()] ?? [];
+    }
+
+    /**
+     * The same of several dossiers, each up to its day, in three queries.
+     *
+     * @param array<int, \DateTimeImmutable> $until a dossier's id => the last day read
+     *
+     * @return array<int, list<EReportingPaidInvoice>>
+     */
+    public function paidInvoicesOf(array $until): array
+    {
+        if ([] === $until) {
+            return [];
+        }
         /** @var list<SalesDocument> $documents */
         $documents = $this->entityManager->createQueryBuilder()
             ->select('d', 'c')
             ->from(SalesDocument::class, 'd')
             ->join('d.customer', 'c')
-            ->where('d.dossier = :dossier')
+            ->where('d.dossier IN (:dossiers)')
             ->andWhere('d.state = :validated')
             ->andWhere('d.type IN (:types)')
             ->andWhere('d.vatOnReceipts = true')
             ->andWhere('d.internalCancellation = false')
             ->andWhere('d.date <= :to')
-            ->setParameter('dossier', $dossier)
+            ->setParameter('dossiers', array_keys($until))
             ->setParameter('validated', SalesDocumentState::Validated)
             ->setParameter('types', [SalesDocumentType::Invoice, SalesDocumentType::Deposit])
-            ->setParameter('to', $to->format('Y-m-d'))
+            ->setParameter('to', max($until)->format('Y-m-d'))
             ->orderBy('d.date')
             ->addOrderBy('d.number')
             ->getQuery()
             ->getResult();
+        $documents = array_values(array_filter($documents, static fn (SalesDocument $document): bool => $document->getDate() <= $until[(int) $document->getDossier()->getId()]));
         if ([] === $documents) {
             return [];
         }
@@ -90,9 +165,9 @@ final readonly class EReportingSources
         $deposited = array_map('intval', $this->entityManager->createQueryBuilder()
             ->select('IDENTITY(e.salesDocument)')
             ->from(EInvoice::class, 'e')
-            ->where('e.dossier = :dossier')
+            ->where('e.dossier IN (:dossiers)')
             ->andWhere('e.salesDocument IN (:documents)')
-            ->setParameter('dossier', $dossier)
+            ->setParameter('dossiers', array_keys($until))
             ->setParameter('documents', $documents)
             ->getQuery()
             ->getSingleColumnResult());
@@ -113,7 +188,7 @@ final readonly class EReportingSources
                 $rate = EReportingTransactions::rateKey($line->rate);
                 $totals[$rate] = ($totals[$rate] ?? Money::zero())->plus($line->base)->plus($line->vat);
             }
-            $invoices[] = new EReportingPaidInvoice(
+            $invoices[(int) $document->getDossier()->getId()][] = new EReportingPaidInvoice(
                 $document->getId(),
                 (string) $document->getNumber(),
                 $document->getDate(),
@@ -211,23 +286,13 @@ final readonly class EReportingSources
     public function purchases(Dossier $dossier, \DateTimeImmutable $from, \DateTimeImmutable $to, RegulatorySnapshot $regulatory): array
     {
         /** @var list<Document> $pieces */
-        $pieces = $this->entityManager->createQueryBuilder()
+        $pieces = $this->foreignPurchases()
             ->select('p', 't', 'e', 'l', 'a', 'lt', 'j')
-            ->from(Document::class, 'p')
-            ->join('p.thirdParty', 't')
-            ->join('p.entry', 'e')
             ->join('e.journal', 'j')
-            ->join('e.lines', 'l')
             ->join('l.account', 'a')
             ->leftJoin('l.thirdParty', 'lt')
-            ->where('p.dossier = :dossier')
-            ->andWhere('p.type = :purchase')
-            ->andWhere('p.state = :posted')
-            ->andWhere('p.documentDate BETWEEN :from AND :to')
-            ->andWhere("t.country NOT IN ('', 'FR')")
+            ->andWhere('p.dossier = :dossier')
             ->setParameter('dossier', $dossier)
-            ->setParameter('purchase', DocumentType::PurchaseInvoice)
-            ->setParameter('posted', DocumentState::Posted)
             ->setParameter('from', $from->format('Y-m-d'))
             ->setParameter('to', $to->format('Y-m-d'))
             ->orderBy('p.documentDate')
@@ -278,6 +343,22 @@ final readonly class EReportingSources
         }
 
         return $purchases;
+    }
+
+    /** The posted purchase invoices of a supplier established outside France dated `:from` to `:to`; the dossiers are the caller's to say. */
+    private function foreignPurchases(): QueryBuilder
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->from(Document::class, 'p')
+            ->join('p.thirdParty', 't')
+            ->join('p.entry', 'e')
+            ->join('e.lines', 'l')
+            ->where('p.type = :purchase')
+            ->andWhere('p.state = :posted')
+            ->andWhere('p.documentDate BETWEEN :from AND :to')
+            ->andWhere("t.country NOT IN ('', 'FR')")
+            ->setParameter('purchase', DocumentType::PurchaseInvoice)
+            ->setParameter('posted', DocumentState::Posted);
     }
 
     /** B for 701 to 703 and 707, S for 704 to 706, null otherwise (port, packing, a free line). */

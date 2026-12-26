@@ -13,6 +13,7 @@ use App\Repository\EInvoicing\EInvoicingSettingsRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Regulatory\MissingRegulatoryValue;
 use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -40,7 +41,11 @@ final readonly class EInvoicingSettingsSheet
     /** The legal days of a size at the dossier's date; null when the dated values are not installed. */
     public function calendar(Dossier $dossier, CompanySize $size): ?EInvoicingCalendar
     {
-        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
+        return self::legal($this->regulatory->of($dossier)->at($dossier->getDossierDate()), $size);
+    }
+
+    private static function legal(RegulatorySnapshot $snapshot, CompanySize $size): ?EInvoicingCalendar
+    {
         try {
             $issuing = \DateTimeImmutable::createFromFormat('!Y-m-d', $snapshot->text('fiscal.einvoicing.issuing_from', $size->value));
             $eReporting = \DateTimeImmutable::createFromFormat('!Y-m-d', $snapshot->text('fiscal.einvoicing.ereporting_from', $size->value));
@@ -57,8 +62,35 @@ final readonly class EInvoicingSettingsSheet
      */
     public function effective(Dossier $dossier): ?EInvoicingCalendar
     {
-        $settings = $this->settingsOf($dossier);
-        $legal = $this->calendar($dossier, $settings->getCompanySize());
+        return self::entered($this->settingsOf($dossier), $this->regulatory->of($dossier)->at($dossier->getDossierDate()));
+    }
+
+    /**
+     * What effective() says of several dossiers, their dated values already read (RegulatoryReader::onTheDatesOf()), in one query.
+     *
+     * @param list<Dossier>                  $dossiers
+     * @param array<int, RegulatorySnapshot> $snapshots by dossier
+     *
+     * @return array<int, ?EInvoicingCalendar>
+     */
+    public function effectiveOf(array $dossiers, array $snapshots): array
+    {
+        $settings = [];
+        foreach ([] === $dossiers ? [] : $this->settings->findBy(['dossier' => $dossiers]) as $row) {
+            $settings[(int) $row->getDossier()->getId()] = $row;
+        }
+        $calendars = [];
+        foreach ($dossiers as $dossier) {
+            $id = (int) $dossier->getId();
+            $calendars[$id] = self::entered($settings[$id] ?? new EInvoicingSettings($dossier), $snapshots[$id]);
+        }
+
+        return $calendars;
+    }
+
+    private static function entered(EInvoicingSettings $settings, RegulatorySnapshot $snapshot): ?EInvoicingCalendar
+    {
+        $legal = self::legal($snapshot, $settings->getCompanySize());
         $issuing = $settings->getIssuingFrom() ?? $legal?->issuingFrom;
         $eReporting = $settings->getEReportingFrom() ?? $legal?->eReportingFrom;
 

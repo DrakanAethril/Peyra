@@ -10,8 +10,10 @@ use App\Repository\Document\DocumentRepository;
 use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Dossier\Build\Format\BuildDocumentReader;
+use App\Service\Dossier\Build\Format\Chunk\BuildOperation;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\DossierContext;
+use App\Service\Shared\Pdf\PdfRenderingFailed;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -22,11 +24,14 @@ use Doctrine\ORM\EntityManagerInterface;
  * next chunk back; a pièce already posted to its entry is not printed again, which is what lets the pass start over after
  * the template went back to a step point.
  *
+ * A pièce Gotenberg cannot render holds the others back no more (step 15.2): the pass goes on to the next ones, and fails
+ * only when it printed nothing.
+ *
  * A sale's PDF is not printed here: the sales screen renders a validated document's paper on demand.
  */
 final readonly class DossierBuildPrinting
 {
-    /** Pièces printed in one pass: Gotenberg takes about half a second each. */
+    /** Pièces tried in one pass: Gotenberg takes about half a second each. */
     public const int PER_PASS = 5;
 
     public function __construct(
@@ -44,30 +49,37 @@ final readonly class DossierBuildPrinting
     {
         $build = $chunk->getBuild();
         $template = $build->getTemplate();
-        $document = BuildDocumentReader::read($chunk->getJson());
-        $operations = $document->chunk instanceof OperationsChunk ? $document->chunk->operations : [];
+        $operations = self::printable($chunk);
 
         $left = $this->context->within($template, function () use ($template, $operations, $build): bool {
-            $printed = 0;
+            $tried = $printed = 0;
+            $failure = null;
             foreach ($operations as $operation) {
-                if (!\in_array($operation->kind, [BuildOperationKind::Purchase, BuildOperationKind::PurchaseCredit, BuildOperationKind::Asset], true) || !$operation->facts->bool('paper')) {
-                    continue;
-                }
                 $entry = $this->operations->purchaseEntryOf($template, $operation)
                     ?? throw new \LogicException(\sprintf('The purchase %s of construction %d has its entry.', $operation->facts->text('number'), (int) $build->getId()));
                 if (null !== $this->pieces->findOneByEntry($entry)) {
                     continue;
                 }
-                if (self::PER_PASS === $printed) {
-                    return true;
+                if (self::PER_PASS === $tried) {
+                    return 0 === $printed && null !== $failure ? throw $failure : true;
                 }
+                ++$tried;
                 $invoice = $this->operations->prepare($template, $operation);
-                foreach ($this->invoices->generate($template, $invoice, $build->getAuthor()) as $piece) {
+                try {
+                    $pieces = $this->invoices->generate($template, $invoice, $build->getAuthor());
+                } catch (PdfRenderingFailed $exception) { // the paper comes first: nothing of this pièce is written
+                    $failure ??= $exception;
+                    continue;
+                }
+                foreach ($pieces as $piece) {
                     $this->documents->scheduleArrival($piece, $operation->date, $build->getAuthor());
                     $piece->posted($entry);
                 }
                 $this->entityManager->flush();
                 ++$printed;
+            }
+            if (null !== $failure) {
+                return 0 === $printed ? throw $failure : true;
             }
 
             return false;
@@ -78,5 +90,35 @@ final readonly class DossierBuildPrinting
         }
 
         return $left;
+    }
+
+    /** @return list<string> the numbers of the pièces the chunk asks for and that are not printed */
+    public function waiting(DossierBuildChunk $chunk): array
+    {
+        $template = $chunk->getBuild()->getTemplate();
+        $operations = self::printable($chunk);
+
+        return $this->context->within($template, function () use ($template, $operations): array {
+            $numbers = [];
+            foreach ($operations as $operation) {
+                $entry = $this->operations->purchaseEntryOf($template, $operation);
+                if (null === $entry || null === $this->pieces->findOneByEntry($entry)) {
+                    $numbers[] = $operation->facts->text('number');
+                }
+            }
+
+            return $numbers;
+        });
+    }
+
+    /** @return list<BuildOperation> */
+    private static function printable(DossierBuildChunk $chunk): array
+    {
+        $document = BuildDocumentReader::read($chunk->getJson());
+
+        return array_values(array_filter(
+            $document->chunk instanceof OperationsChunk ? $document->chunk->operations : [],
+            static fn (BuildOperation $operation): bool => \in_array($operation->kind, [BuildOperationKind::Purchase, BuildOperationKind::PurchaseCredit, BuildOperationKind::Asset], true) && $operation->facts->bool('paper'),
+        ));
     }
 }

@@ -23,8 +23,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * the next and deleted with the dossier (`deleteArchives()`).
  *
  * Files are deleted with their dossier only (`deleteAll()`), by a person's gesture - a template or
- * a dossier deleted, a dossier taken back to a restore point: nothing is ever deleted
- * automatically (CLAUDE.md).
+ * a dossier deleted, a dossier taken back to a restore point: nothing of a dossier that exists is ever
+ * deleted automatically (CLAUDE.md). Those left where no dossier is are swept (App\Service\Dossier\Copy\OrphanFiles).
  *
  * While a dossier is rehearsed (StorageGate closed, step 10.10), every write and every deletion is refused.
  * While a release deletes dossiers in one transaction, the deletion of their files waits (StorageGate, step 9D.P).
@@ -153,6 +153,19 @@ final readonly class DossierFiles
         }
 
         return $keys;
+    }
+
+    /** @return array<string, int|null> when each file of a dossier was written there, by key; null when the storage does not say */
+    public function dates(int $dossierId): array
+    {
+        $dates = [];
+        foreach ($this->storage->listContents(rtrim(self::prefix($dossierId), '/'), true)->sortByPath() as $item) {
+            if ($item->isFile()) {
+                $dates[$item->path()] = $item->lastModified();
+            }
+        }
+
+        return $dates;
     }
 
     /** @return list<int> the numbers of the dossiers that have files, whether they still exist or not */
