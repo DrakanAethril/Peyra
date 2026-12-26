@@ -122,8 +122,9 @@ final class DossierBuildOperationsTest extends KernelTestCase
      */
     public function testAPieceThatCannotBePrintedIsTriedAWhileThenLeftToTheAuthor(): void
     {
-        $refused = true;
-        $http = new MockHttpClient(static function (string $method, string $url, array $options) use (&$refused): MockResponse {
+        /** @var \ArrayObject<int, string> $refused the numbers the printer refuses */
+        $refused = new \ArrayObject(['MV-26-0011']);
+        $http = new MockHttpClient(static function (string $method, string $url, array $options) use ($refused): MockResponse {
             $body = $options['body'] ?? '';
             $posted = \is_string($body) ? $body : '';
             while ($body instanceof \Closure && '' !== ($part = $body(65536))) {
@@ -131,7 +132,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
                 $posted .= $part;
             }
 
-            return $refused && str_contains($posted, 'MV-26-0011') ? new MockResponse('Unprintable', ['http_code' => 400]) : new MockResponse("%PDF-1.7\n");
+            return array_any($refused->getArrayCopy(), static fn (string $number): bool => str_contains($posted, $number)) ? new MockResponse('Unprintable', ['http_code' => 400]) : new MockResponse("%PDF-1.7\n");
         });
         $container = self::getContainer();
         $container->set(PdfRenderer::class, new PdfRenderer($http, $container->get(Environment::class), new NullLogger(), 'http://gotenberg.test', \dirname(__DIR__, 5), new NoPdfMemo()));
@@ -163,7 +164,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
         self::assertSame(['MV-26-0011'], self::getContainer()->get(DossierBuildPrinting::class)->waiting($chunk));
 
         // Asked again: from nothing, and through this time.
-        $refused = false;
+        $refused->exchangeArray([]);
         $this->builds()->retryPrint($this->build($build)->getAuthor(), $this->build($build), $at);
         self::assertTrue($this->chunks($build)[4]->isPrinting());
         $this->advance($build);
