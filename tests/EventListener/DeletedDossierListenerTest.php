@@ -42,6 +42,24 @@ final class DeletedDossierListenerTest extends KernelTestCase
         self::assertNotInstanceOf(NotFoundHttpException::class, $this->answered($dossier, $this->brokenKey()));
     }
 
+    /** The request deletes it, then fails: undone, the dossier is still there and the failure is the one to tell. */
+    public function testTheFailureOfARequestThatDeletedItselfWhatIsStillThereIsLeft(): void
+    {
+        $dossier = self::getContainer()->get(DossierRepository::class)->findCommonTemplates()[0];
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->beginTransaction();
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        $connection->delete('dossier', ['id' => $dossier->getId()]);
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
+
+        self::assertNotInstanceOf(NotFoundHttpException::class, $this->answered($dossier, new EntityNotFoundException()), 'Its transaction left open.');
+        self::assertFalse($connection->isTransactionActive());
+
+        $forgotten = clone $dossier;
+        new \ReflectionProperty(Dossier::class, 'id')->setValue($forgotten, null); // what Doctrine does of an entity it deleted
+        self::assertNotInstanceOf(NotFoundHttpException::class, $this->answered($forgotten, $this->brokenKey()));
+    }
+
     public function testAFailureThatIsNotTheDatabasesIsLeft(): void
     {
         self::assertNotInstanceOf(NotFoundHttpException::class, $this->answered($this->goneDossier(), new \LogicException('A bug.')));

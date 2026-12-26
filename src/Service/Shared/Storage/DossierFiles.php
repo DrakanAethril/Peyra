@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  *
  * Files are deleted with their dossier only (`deleteAll()`), by a person's gesture - a template or
  * a dossier deleted, a dossier taken back to a restore point: nothing of a dossier that exists is ever
- * deleted automatically (CLAUDE.md). Those left where no dossier is are swept (App\Service\Dossier\Copy\OrphanFiles).
+ * deleted automatically (CLAUDE.md). Those left where no dossier is stay (App\Service\Dossier\Copy\OrphanFiles lists them).
  *
  * While a dossier is rehearsed (StorageGate closed, step 10.10), every write and every deletion is refused.
  * While a release deletes dossiers in one transaction, the deletion of their files waits (StorageGate, step 9D.P).
