@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayslipLine;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 
 /**
  * A calculated payslip (lot 4, step 4.3): its lines in the order of the plan de paie (gross pay,
@@ -33,6 +36,31 @@ final readonly class Payslip
         foreach ($this->rows as $row) {
             if ($row->code === $code) {
                 return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the base of the withholding tax was forced on its line, the one deduction calculated with a rate (step 15.1). */
+    public function forcesWithholdingBase(): bool
+    {
+        return null !== $this->forcedWithholdingBase();
+    }
+
+    /** What the withholding tax is calculated on: the base forced on its line, else the totals' (net taxable, less a short contract's allowance). */
+    public function withholdingBase(): Money
+    {
+        $forced = $this->forcedWithholdingBase();
+
+        return null === $forced ? $this->totals->withholdingBase() : Money::euros($forced->toScale(2, RoundingMode::HalfUp));
+    }
+
+    private function forcedWithholdingBase(): ?BigDecimal
+    {
+        foreach ($this->rows as $row) {
+            if (PayrollItemKind::Deduction === $row->kind && null !== $row->employeeRate && $row->isForced('base')) {
+                return $row->base;
             }
         }
 

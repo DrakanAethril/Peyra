@@ -185,8 +185,9 @@ final class NeodesPay
             $writer->amount('011', $totals->apprenticeExempt);
         }
         if (!$totals->netTaxable->isNegative()) {
-            // Less a short contract's allowance, which stays in the net taxable (002), as the cahier technique says of it.
-            $writer->amount('013', $totals->withholdingBase());
+            // Less a short contract's allowance, which stays in the net taxable (002), as the cahier technique says of it; the base
+            // typed on the payslip where one was.
+            $writer->amount('013', $payslip->withholdingBase());
         }
     }
 
