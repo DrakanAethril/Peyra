@@ -145,6 +145,12 @@ final class RegulatoryValuesTest extends WebTestCase
 
         $crawler = $client->request('GET', '/teacher/regulatory?year=2026');
         self::assertStringContainsString($sentence, $crawler->filter('main')->text());
+        // A company with two templates is named once (step 15.1), and the sentence stays singular.
+        $this->savedDossier(DossierKind::Template, null, null, 'Atelier Relevé')->notesRegulatoryValuesOf(new \DateTimeImmutable('2026-11-30'));
+        $this->em($client)->flush();
+        $main = $client->request('GET', '/teacher/regulatory?year=2026')->filter('main')->text();
+        self::assertStringContainsString($sentence, $main);
+        self::assertSame(1, substr_count($main, 'Atelier Relevé'));
         $crawler = $client->request('GET', '/teacher/regulatory?year=2025');
         self::assertStringNotContainsString('Atelier Relevé', $crawler->filter('main')->text());
         $crawler = $client->request('GET', '/teacher/regulatory/social.smic_hourly');

@@ -86,6 +86,8 @@ final readonly class PayslipSeverance
         public ?string $clauseKey = null,
         public ?Money $salary = null,
         public ?BigDecimal $months = null,
+        /** Typed on a line added by hand while nothing is calculated (step 15.1): no legal amount is known, so none is exempt from the CSG. */
+        public bool $typed = false,
     ) {
     }
 
@@ -204,20 +206,22 @@ final readonly class PayslipSeverance
      *   smaller of the legal or conventional amount and the part exempt from contributions; the specific contribution
      *   (L137-12) follows that exempt part.
      *
+     * Nothing calculated while a line of indemnity was added by hand (step 15.1): asTyped().
+     *
      * @param list<PayrollItemSpec> $plan
      * @param list<PayslipRow>      $rows the gross rows and, for an indemnity partly exempt, those not subject
      */
     public static function asPaid(PayslipInput $input, array $plan, array $rows): ?self
     {
         $severance = self::of($input);
-        if (null === $severance) {
-            return null;
-        }
         $paidOn = static function (PayrollBase $base) use ($plan, $rows): Money {
             $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($plan, static fn (PayrollItemSpec $spec): bool => $base === $spec->base));
 
             return Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => \in_array($row->code, $codes, true)))));
         };
+        if (null === $severance) {
+            return self::asTyped($input, $paidOn);
+        }
         if (\in_array($severance->base, [PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages], true)) {
             $paid = $paidOn($severance->base);
 
@@ -241,6 +245,33 @@ final readonly class PayslipSeverance
             'socialExempt' => $exempt,
             'csgBase' => $amount->minus($kept),
         ]);
+    }
+
+    /**
+     * The indemnity of the lines added by hand while nothing is calculated (step 15.1) - no reference salary typed, nothing due,
+     * no exit on the fiche -, null without one. The lines alone say what it is: 1520 and 1530, gross pay, are wholly subject and
+     * taxable; 3100, 3110 and 3120, with 1510 beside them, keep the regime of asPaid() on a legal amount of zero, since none is known:
+     * the CSG stands on the whole, the income tax exempts what taxLimit() gives above it.
+     *
+     * @param \Closure(PayrollBase): Money $paidOn what the payslip pays on the lines of a base
+     */
+    private static function asTyped(PayslipInput $input, \Closure $paidOn): ?self
+    {
+        $zero = Money::zero();
+        $whole = $paidOn(PayrollBase::RetirementDeparture)->plus($paidOn(PayrollBase::EarlyTerminationDamages));
+        foreach ([PayrollBase::Dismissal, PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement] as $base) {
+            $exempt = $paidOn($base);
+            if ($exempt->isPositive()) {
+                $indemnity = $exempt->plus($paidOn(PayrollBase::SeveranceSubject));
+                $pensioner = PayrollBase::ConventionalBreak === $base && $input->employee->pensionEntitled;
+                $taxExempt = $pensioner ? $zero : self::taxLimit($input, $base, $indemnity, $zero, $input->variables->severance?->previousYearGross, 'légal')[0];
+                $amount = $indemnity->plus($whole);
+
+                return new self($base, $zero, $amount, $taxExempt, $exempt, $amount, '', [], $zero, typed: true);
+            }
+        }
+
+        return $whole->isPositive() ? new self(PayrollBase::RetirementDeparture, $zero, $whole, $zero, $zero, $whole, '', [], $whole, typed: true) : null;
     }
 
     /** The source an explanation cites: the agreement's clause when its amount is the higher, the law's otherwise. */

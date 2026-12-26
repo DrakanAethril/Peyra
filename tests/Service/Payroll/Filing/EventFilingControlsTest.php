@@ -128,6 +128,7 @@ final class EventFilingControlsTest extends TestCase
         yield 'fixed term' => [ExitReason::FixedTermEnd, null, null, '031'];
         yield 'apprenticeship' => [ExitReason::ApprenticeshipEnd, null, null, '081'];
         yield 'early, serious misconduct' => [ExitReason::EarlyTermination, ExitGround::SeriousMisconduct, null, '095'];
+        yield 'early, gross misconduct' => [ExitReason::EarlyTermination, ExitGround::GrossMisconduct, null, '096'];
         yield 'early, the employer on the fiche' => [ExitReason::EarlyTermination, ExitGround::EmployerInitiative, null, '036'];
         yield 'early, the employer said' => [ExitReason::EarlyTermination, null, ContractBreaker::Employer, '036'];
         yield 'early, the employee' => [ExitReason::EarlyTermination, null, ContractBreaker::Employee, '037'];

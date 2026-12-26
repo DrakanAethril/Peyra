@@ -221,6 +221,66 @@ final class PayslipRuptureCasesTest extends TestCase
         self::assertSame('1988.11', $this->amount($dismissed('3000.00')->totals->netTaxable));
     }
 
+    /**
+     * Step 15.1: a line of indemnity added by hand while nothing is calculated - no reference salary typed, or nothing due.
+     * 1520, wholly subject and taxable (F13965): 4 200,00 typed gives the figures of case 27.
+     */
+    public function testARetirementIndemnityAddedByHandIsWhollySubject(): void
+    {
+        $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('2800.00'), BigDecimal::of('3.5'), new \DateTimeImmutable('2003-09-01'), new \DateTimeImmutable('2025-06-30'), ExitReason::Retirement, new \DateTimeImmutable('2025-04-30'));
+        $payslip = $this->payslip('2025-06-30', $employee, PayslipVariables::none(), $this->added('1520', '4200.00'));
+
+        $this->assertRow($payslip, '1520', null, null, '4200.00');
+        $this->assertRow($payslip, '2830', '4200', '6.8', '285.60');
+        self::assertSame(['1469.89', '3037.76', '5530.11', '5760.51', '201.62', '5328.49', '10037.76'], $this->figures($payslip));
+    }
+
+    /**
+     * Step 15.1: 3100, 3110 and 3120 added by hand. No legal amount is calculated, so nothing is under it: the CSG stands on the
+     * whole (CSS L136-1-1 III 5°), the income tax exempts the greater of half the indemnity and twice the previous year's gross
+     * (CGI art. 80 duodecies), the employer's contribution (L137-12) follows 3110 and 3120.
+     */
+    public function testAnExemptIndemnityAddedByHandBearsItsCsgAndItsTax(): void
+    {
+        // Seven months of seniority: no legal indemnity. June 2026, 2 500,00 of salary.
+        $employee = static fn (ExitReason $reason, bool $pension = false): PayslipEmployee => new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('2500.00'), BigDecimal::of('4.1'), new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2026-06-30'), $reason, new \DateTimeImmutable('2026-06-01'), pensionEntitled: $pension);
+        $due = new PayslipVariables(severance: new Severance(Money::euros('2500.00')));
+        $dismissed = $employee(ExitReason::PersonalDismissal);
+        $without = $this->payslip('2026-06-30', $dismissed, $due);
+        self::assertNull($without->row('3100'));
+        self::assertNull($without->row('2830'));
+
+        // 1 000,00: CSG and CRDS 6,8 % and 2,9 % = 68,00 + 29,00; 500,00 taxable less 6,8 % of it, 34,00.
+        foreach ([$due, PayslipVariables::none()] as $variables) {
+            $payslip = $this->payslip('2026-06-30', $dismissed, $variables, $this->added('3100', '1000.00'));
+            $this->assertRow($payslip, '3100', null, null, '1000.00');
+            $this->assertRow($payslip, '2830', '1000', '6.8', '68.00');
+            self::assertSame('97.00', $this->amount($payslip->totals->employeeContributions->minus($without->totals->employeeContributions)));
+            self::assertSame('466.00', $this->amount($payslip->totals->netTaxable->minus($without->totals->netTaxable)));
+            self::assertNull($payslip->row('2710'), 'No specific contribution on a dismissal.');
+            self::assertTrue($payslip->gross->equals($without->gross));
+        }
+
+        // The previous year's gross typed: twice 5 000,00 covers the whole, only the CSG is left.
+        $known = $this->payslip('2026-06-30', $dismissed, new PayslipVariables(severance: new Severance(Money::euros('2500.00'), null, Money::euros('5000.00'))), $this->added('3100', '1000.00'));
+        $this->assertRow($known, '2830', '1000', '6.8', '68.00');
+        self::assertTrue($known->totals->netTaxable->equals($without->totals->netTaxable));
+
+        // A conventional termination: 40 % for the employer; entitled to a pension, taxable whole: 1 000,00 − 68,00.
+        foreach ([[false, '466.00'], [true, '932.00']] as [$pension, $taxable]) {
+            $payslip = $this->payslip('2026-06-30', $employee(ExitReason::ConventionalTermination, $pension), PayslipVariables::none(), $this->added('3110', '1000.00'));
+            $this->assertRow($payslip, '2830', '1000', '6.8', '68.00');
+            self::assertSame('400.00', $this->amount($payslip->row('2710')?->employerAmount));
+            self::assertSame($taxable, $this->amount($payslip->totals->netTaxable->minus($without->totals->netTaxable)));
+        }
+        self::assertSame('400.00', $this->amount($this->payslip('2026-06-30', $employee(ExitReason::MandatoryRetirement), PayslipVariables::none(), $this->added('3120', '1000.00'))->row('2710')?->employerAmount));
+
+        // Added, nothing typed yet: a line with nothing on it.
+        $empty = $this->payslip('2026-06-30', $dismissed, $due, new PayslipAdjustments(added: ['3100']));
+        self::assertNull($empty->row('2830'));
+        self::assertSame($this->figures($without), $this->figures($empty));
+    }
+
     /** Case 29: a fixed-term contract to 31/08/2026 broken by the employer on 12/06 - its indemnity and the salary to the term. */
     public function testAFixedTermContractBrokenByTheEmployer(): void
     {
@@ -234,7 +294,7 @@ final class PayslipRuptureCasesTest extends TestCase
         $this->assertRow($payslip, '2830', '5460', '6.8', '371.28');
         self::assertSame(['1447.15', '3092.37', '5566.85', '5798.28', '121.76', '5445.09', '10106.37'], $this->figures($payslip));
 
-        foreach ([null, ExitGround::SeriousMisconduct] as $ground) {
+        foreach ([null, ExitGround::SeriousMisconduct, ExitGround::GrossMisconduct] as $ground) {
             $other = $this->payslip('2026-06-30', $this->brokenFixedTerm($ground), $variables);
             self::assertSame([null, null], [$other->row('1500'), $other->row('1530')]);
         }
@@ -250,6 +310,11 @@ final class PayslipRuptureCasesTest extends TestCase
 
         self::assertSame([['1240', '1340'], ['1510'], ['1520'], ['1530'], ['3120']], [$bases['notice_pay'], $bases['severance_subject'], $bases['retirement_departure'], $bases['fixed_term_damages'], $bases['mandatory_retirement']]);
         self::assertCount(66, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
+    }
+
+    private function added(string $code, string $amount): PayslipAdjustments
+    {
+        return new PayslipAdjustments(added: [$code], forced: [$code => new PayslipForcing(employeeAmount: Money::euros($amount))]);
     }
 
     private function dismissed(): PayslipEmployee

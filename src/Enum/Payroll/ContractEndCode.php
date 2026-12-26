@@ -26,6 +26,7 @@ enum ContractEndCode: string
     case SeriousMisconduct = '087';
     case GrossMisconduct = '088';
     case EarlyForSeriousMisconduct = '095';
+    case EarlyForGrossMisconduct = '096';
 
     /** The code of an exit; null while it takes who broke the contract and nobody said it. */
     public static function of(ExitReason $reason, ?ExitGround $ground, ?ContractBreaker $breaker): ?self
@@ -45,6 +46,7 @@ enum ContractEndCode: string
             ExitReason::ApprenticeshipEnd => self::ApprenticeshipEnd,
             ExitReason::EarlyTermination => match (true) {
                 ExitGround::SeriousMisconduct === $ground => self::EarlyForSeriousMisconduct,
+                ExitGround::GrossMisconduct === $ground => self::EarlyForGrossMisconduct,
                 ExitGround::EmployerInitiative === $ground, ContractBreaker::Employer === $breaker => self::EarlyByEmployer,
                 ContractBreaker::Employee === $breaker => self::EarlyByEmployee,
                 ContractBreaker::Both === $breaker => self::EarlyByAgreement,
@@ -104,6 +106,7 @@ enum ContractEndCode: string
             self::SeriousMisconduct => 'Licenciement pour faute grave',
             self::GrossMisconduct => 'Licenciement pour faute lourde',
             self::EarlyForSeriousMisconduct => 'Rupture anticipée pour faute grave',
+            self::EarlyForGrossMisconduct => 'Rupture anticipée pour faute lourde',
         };
     }
 }

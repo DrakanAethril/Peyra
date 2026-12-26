@@ -10,6 +10,7 @@ use App\Entity\Identity\User;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Payroll\ContractType;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\EmployeeRepository;
@@ -166,6 +167,43 @@ final class CollectiveTimeScreensTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr[data-code="1105"]'));
     }
 
+    /** Terms dated before the clause on the working time (1 April 2007): the legal full time is still one (step 15.1). */
+    public function testTheFicheTakesTheLegalFullTimeOnTermsOlderThanTheClause(): void
+    {
+        [$client, $dossier] = $this->school();
+        $url = '/d/'.$dossier->getId().'/payroll/employees/H07';
+        $form = $client->request('GET', $url)->filter('#employee-form')->form();
+        $form['hiredOn'] = '2006-01-02';
+        $client->submit($form);
+        self::assertResponseRedirects();
+        $crawler = $client->request('GET', $url);
+        self::assertStringContainsString('Temps plein : 169,00 h par mois, ou 151,67 h à 35 heures par semaine.', self::text($crawler->filter('main')));
+
+        $form = $crawler->filter('#employee-form')->form();
+        self::assertSame('169,00', $form['monthlyHours']->getValue());
+        $form['monthlyHours'] = '151,67';
+        $client->submit($form);
+        self::assertResponseRedirects();
+        self::assertSame('151,67', $client->request('GET', $url)->filter('#employee-form')->form()['monthlyHours']->getValue());
+        self::assertNotNull($client->getContainer()->get(EmployeeSheet::class)->overtimeBands($dossier, new \DateTimeImmutable('2006-01-02')), 'What the contract reads.');
+        $client->request('GET', $url.'/contract.pdf');
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+    }
+
+    /** A fixed-term contract that went on past its first term: the contract gives both (step 15.1); without one, its end alone. */
+    public function testTheContractSaysTheFirstTerm(): void
+    {
+        [$client, $dossier] = $this->school();
+        $text = $this->contract($client, $dossier, null, '2025-11-30');
+        self::assertStringContainsString('pour une durée déterminée, du 01/09/2025 au 30/11/2025, pour le motif suivant : Remplacement. Au-delà de ce terme initial, il se poursuit jusqu’au 31/01/2026', $text);
+
+        foreach ([null, '2026-01-31'] as $same) {
+            $text = $this->contract($client, $dossier, null, $same, true);
+            self::assertStringContainsString('du 01/09/2025 au 31/01/2026, pour le motif suivant : Remplacement. À son terme', $text);
+            self::assertStringNotContainsString('terme initial', $text);
+        }
+    }
+
     public function testTheContractSaysTheHours(): void
     {
         [$client, $dossier] = $this->school();
@@ -182,12 +220,15 @@ final class CollectiveTimeScreensTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
-    private function contract(KernelBrowser $client, Dossier $dossier, ?string $hours = null): string
+    private function contract(KernelBrowser $client, Dossier $dossier, ?string $hours = null, ?string $initialTerm = null, bool $fixedTerm = false): string
     {
         $container = $client->getContainer();
 
-        return $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier, $hours): string {
+        return $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier, $hours, $initialTerm, $fixedTerm): string {
             $employee = $container->get(EmployeeRepository::class)->findOneByNumber($dossier, 'H07') ?? throw new \LogicException('H07');
+            if ($fixedTerm || null !== $initialTerm) {
+                $employee->contract(ContractType::FixedTerm, new \DateTimeImmutable('2025-09-01'), null, null, new \DateTimeImmutable('2026-01-31'), 'Remplacement', null, null, null, null === $initialTerm ? null : new \DateTimeImmutable($initialTerm));
+            }
             $terms = $employee->getTerms()[0];
             if (null !== $hours) {
                 $terms = clone $terms;

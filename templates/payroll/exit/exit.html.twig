@@ -62,7 +62,7 @@
                                 <twig:Px:DateInput id="exitOn" :reference="dossier.dossierDate" :value="draft.date('exitOn')" :required="true" hint="1" :error="draft.error('exitOn')"/>
                             </twig:Px:Field>
                             {% if ground_options is not empty %}
-                                <twig:Px:Field id="ground" label="Qualification" :wide="true" hint="Faute grave ou lourde d’un licenciement ; rupture anticipée d’un CDD à l’initiative de l’employeur." :error="draft.error('ground')">
+                                <twig:Px:Field id="ground" label="Qualification" :wide="true" hint="Faute grave ou lourde d’un licenciement ou d’une rupture anticipée ; rupture anticipée d’un CDD à l’initiative de l’employeur." :error="draft.error('ground')">
                                     <twig:Px:Select id="ground" placeholder="Aucune" :options="ground_options" value="{{ draft.ground }}" hint="1" :error="draft.error('ground')"/>
                                 </twig:Px:Field>
                             {% endif %}
