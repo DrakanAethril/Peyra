@@ -66,7 +66,7 @@ final class MonthlyFilingControlsTest extends TestCase
     public function testR04ComparesTheTaxWithThePayslipSOwnBaseAndRate(string $tax, bool $neutral, string $netTaxable, bool $found): void
     {
         self::assertSame(
-            $found ? ['R04 Le prélèvement à la source de Martin Paul ne correspond pas au taux déclaré.'] : [],
+            $found ? ['R04 Le prélèvement à la source de Martin Paul ne correspond pas au net imposable et au taux déclarés.'] : [],
             $this->said(self::filingContent([self::filed(tax: $tax, neutral: $neutral, netTaxable: $netTaxable)])),
             'The sentence gives neither the base nor the amount.',
         );

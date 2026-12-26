@@ -344,12 +344,11 @@ final class PayslipContributions
                 $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
                 $value = null === $severance ? BigDecimal::zero() : $severance->csgBase->toDecimal();
 
-                return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture soumise à la CSG et à la CRDS, sans abattement : '.$euros->format($value).'.'
-                    .(true === $severance?->typed && $severance->socialExempt->isPositive() ? ' L’indemnité est saisie à la main et Peyra n’a calculé aucun montant légal : la CSG porte sur toute la somme. Un salaire de référence saisi dans les éléments du mois donne le montant légal, s’il y en a un, et la CSG ne porte plus que sur ce qui le dépasse.' : '')];
+                return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture soumise à la CSG et à la CRDS, sans abattement : '.$euros->format($value).'.'.($severance->byHand ?? '')];
             })(),
             PayrollBase::ConventionalExempt => (function () use ($euros): array {
                 $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
-                $value = null === $severance || !\in_array($severance->base, [PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement], true) ? BigDecimal::zero() : $severance->socialExempt->toDecimal();
+                $value = null === $severance ? BigDecimal::zero() : $severance->contributedPart()->toDecimal();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle ou de mise à la retraite exclue de l’assiette des cotisations sociales : '.$euros->format($value).'.'];
             })(),
