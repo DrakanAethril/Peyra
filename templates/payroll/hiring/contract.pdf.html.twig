@@ -10,6 +10,9 @@
 {% set hours = terms.workingTime.value == 'full_time' and collective_hours and not overtime ? collective_hours : terms.monthlyHours %}
 {% block title %}Contrat de travail · {{ employee.fullName }}{% endblock %}
 
+{# A name of the catalogue inside a sentence: only its first letter changes (« IDCC », « niveau IV » keep theirs). #}
+{% macro inside(name) %}{{ name|slice(0, 1)|lower ~ name|slice(1) }}{% endmacro %}
+
 {% block body %}
     {% set article = 0 %}
     <article class="px-doc">
@@ -43,7 +46,7 @@
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Fonctions</h2>
-        <p class="px-doc__clause">Le salarié occupe l’emploi de {{ terms.jobTitle }}{% if terms.classification %}, classification {{ terms.classification }}{% endif %}, avec le statut {{ terms.statusLabel|lower }}. {% if agreement and agreement_level %}La relation de travail relève de la convention collective {{ agreement.title }} (IDCC {{ agreement.idcc }}) : le salarié est classé au niveau {{ agreement_level.label }}{% if agreement_category %}, catégorie {{ agreement_category.label|lower }}{% endif %}.{% elseif agreement %}La classification est un niveau interne à l’entreprise.{% else %}Aucune convention collective n’est appliquée : la classification est un niveau interne à l’entreprise.{% endif %}</p>
+        <p class="px-doc__clause">Le salarié occupe l’emploi de {{ terms.jobTitle }}{% if terms.classification %}, classification {{ terms.classification }}{% endif %}, avec le statut {{ terms.statusLabel|lower }}. {% if agreement and agreement_level %}La relation de travail relève de la {{ agreement.title starts with 'Convention collective' ? '' : 'convention collective ' }}{{ agreement.title starts with 'Convention collective' ? _self.inside(agreement.title) : agreement.title }} (IDCC {{ agreement.idcc }}) : le salarié est classé au {{ agreement_level.label starts with 'Niveau ' ? _self.inside(agreement_level.label) : 'niveau ' ~ agreement_level.label }}{% if agreement_category %}, catégorie {{ _self.inside(agreement_category.label) }}{% endif %}.{% elseif agreement %}La classification est un niveau interne à l’entreprise.{% else %}Aucune convention collective n’est appliquée : la classification est un niveau interne à l’entreprise.{% endif %}</p>
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Durée du travail</h2>
