@@ -118,6 +118,13 @@ final class PayslipAdjustmentsTest extends TestCase
         $payslip = $this->payslip(new PayslipAdjustments(forced: ['4200' => new PayslipForcing(base: BigDecimal::of('2000'))]));
         self::assertSame(['2025.35', '2000.00', '70.00'], [(string) $payslip->totals->netTaxable->toDecimal(), (string) $payslip->withholdingBase()->toDecimal(), (string) $payslip->totals->withholdingTax->toDecimal()]);
 
+        self::assertTrue($payslip->forcesWithholdingBase());
+
+        // Typed to what the calculation gives, as a student types every cell from level B on: nothing to say (review 15.R).
+        $same = $this->payslip(new PayslipAdjustments(forced: ['4200' => new PayslipForcing(base: BigDecimal::of('2025.35'))]));
+        self::assertTrue($same->row('4200')?->isForced('base'));
+        self::assertFalse($same->forcesWithholdingBase());
+
         // Another deduction forced is not it.
         $advance = new PayslipAdjustments(added: ['4100'], forced: ['4100' => new PayslipForcing(base: BigDecimal::of('50'), employeeAmount: Money::euros('50'))]);
         self::assertSame('2025.35', (string) $this->payslip($advance)->withholdingBase()->toDecimal());

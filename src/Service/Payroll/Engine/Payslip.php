@@ -42,10 +42,13 @@ final readonly class Payslip
         return null;
     }
 
-    /** Whether the base of the withholding tax was forced on its line, the one deduction calculated with a rate (step 15.1). */
+    /**
+     * Whether the base typed on the withholding tax's line, the one deduction calculated with a rate, is another than the calculated
+     * one (step 15.1). Typed to the same, as a student types every cell from level B on, it changes nothing and says nothing.
+     */
     public function forcesWithholdingBase(): bool
     {
-        return null !== $this->forcedWithholdingBase();
+        return !$this->withholdingBase()->equals($this->totals->withholdingBase());
     }
 
     /** What the withholding tax is calculated on: the base forced on its line, else the totals' (net taxable, less a short contract's allowance). */

@@ -21,7 +21,9 @@ use Brick\Math\RoundingMode;
  *
  * A sentence names the employee and the datum, never the amount or the date expected - but the due date, which is public.
  * R04 reads the payslip alone: its tax against its own net taxable and its own rate, both frozen with it - the fiche's rate
- * carries no date and may have changed since. A neutral rate comes from a grid, not from the tax office: not compared.
+ * carries no date and may have changed since. A neutral rate comes from a grid, not from the tax office: not compared. The tax is
+ * always its line's base × its rate, so what R04 finds is a base typed by hand that is not the net taxable: wanted, for a student who
+ * takes the wrong one (review 15.R), though the norm compares the tax with the base declared beside it (S21.G00.50.013).
  */
 final class MonthlyFilingControls
 {
@@ -66,7 +68,7 @@ final class MonthlyFilingControls
         }
         foreach ($content->individuals as $individual) {
             if (self::withholdingDiffers($individual)) {
-                $blocking[] = SocialAnomaly::of(SocialAnomalyCode::WithholdingMismatch, \sprintf('Le prélèvement à la source de %s ne correspond pas au taux déclaré.', $individual->name()), [$individual->number]);
+                $blocking[] = SocialAnomaly::of(SocialAnomalyCode::WithholdingMismatch, \sprintf('Le prélèvement à la source de %s ne correspond pas au net imposable et au taux déclarés.', $individual->name()), [$individual->number]);
             }
         }
         if (self::isTooLate($filedOn, $dueOn)) {

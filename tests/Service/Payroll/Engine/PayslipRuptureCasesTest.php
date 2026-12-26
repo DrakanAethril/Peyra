@@ -17,6 +17,7 @@ use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
 use App\Service\Payroll\Engine\Severance;
+use App\Service\Payroll\Exit\FinalSettlement;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
@@ -281,6 +282,47 @@ final class PayslipRuptureCasesTest extends TestCase
         self::assertSame($this->figures($without), $this->figures($empty));
     }
 
+    /**
+     * Review 15.R: a line added beside the indemnity Peyra calculates counts with it, on every rubrique of the rupture. The dismissal of
+     * case 21, 4 531,25 legal and exempt: 1520 beside it weighs what it weighs alone; 3110 goes above the legal amount.
+     */
+    public function testAnIndemnityAddedBesideTheOneCalculated(): void
+    {
+        $due = new PayslipVariables(severance: new Severance(Money::euros('2500.00')));
+        $without = $this->payslip('2026-06-30', $this->dismissed(), $due);
+        $this->assertRow($without, '3100', null, null, '4531.25');
+        self::assertNull($without->row('2830'));
+
+        // 1 000,00 wholly subject and taxable, like the same line when nothing is calculated.
+        $alone = $this->payslip('2026-06-30', $this->dismissed(), PayslipVariables::none(), $this->added('1520', '1000.00'));
+        $beside = $this->payslip('2026-06-30', $this->dismissed(), $due, $this->added('1520', '1000.00'));
+        $this->assertRow($beside, '3100', null, null, '4531.25');
+        $this->assertRow($beside, '2830', '1000', '6.8', '68.00');
+        self::assertStringContainsString('comptent avec celle que Peyra calcule', $beside->row('2830')->explanation->base ?? '');
+        self::assertSame($this->amount($alone->totals->netTaxable), $this->amount($beside->totals->netTaxable));
+        self::assertSame($this->amount($alone->totals->employeeContributions), $this->amount($beside->totals->employeeContributions));
+        self::assertSame('4531.25', $this->amount($beside->totals->netBeforeTax->minus($alone->totals->netBeforeTax)));
+
+        // 5 531,25 in all, half of it under the legal amount, which stays the exempt part: 1 000,00 bears the CSG and the tax (− 68,00);
+        // the specific contribution on the conventional line alone, 40 %.
+        $above = $this->payslip('2026-06-30', $this->dismissed(), $due, $this->added('3110', '1000.00'));
+        $this->assertRow($above, '2830', '1000', '6.8', '68.00');
+        self::assertSame('932.00', $this->amount($above->totals->netTaxable->minus($without->totals->netTaxable)));
+        self::assertSame('400.00', $this->amount($above->row('2710')?->employerAmount));
+
+        // A voluntary retirement, 4 200,00 calculated (case 27), and 3100 typed beside it: the CSG on 5 200,00, 500,00 more taxable less 34,00.
+        $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('2800.00'), BigDecimal::of('3.5'), new \DateTimeImmutable('2003-09-01'), new \DateTimeImmutable('2025-06-30'), ExitReason::Retirement, new \DateTimeImmutable('2025-04-30'));
+        $retired = $this->payslip('2025-06-30', $employee, new PayslipVariables(severance: new Severance(Money::euros('2800.00'))), $this->added('3100', '1000.00'));
+        $this->assertRow($retired, '1520', '2800', '1.5', '4200.00');
+        $this->assertRow($retired, '2830', '5200', '6.8', '353.60');
+        self::assertSame('6226.51', $this->amount($retired->totals->netTaxable), '5 760,51 + 466,00');
+
+        // 1510 alone: gross pay nothing exempts, like 1520.
+        $subject = $this->payslip('2026-06-30', $this->dismissed(), PayslipVariables::none(), $this->added('1510', '1000.00'));
+        $this->assertRow($subject, '2830', '1000', '6.8', '68.00');
+        self::assertSame($this->figures($alone), $this->figures($subject));
+    }
+
     /** Case 29: a fixed-term contract to 31/08/2026 broken by the employer on 12/06 - its indemnity and the salary to the term. */
     public function testAFixedTermContractBrokenByTheEmployer(): void
     {
@@ -298,6 +340,12 @@ final class PayslipRuptureCasesTest extends TestCase
             $other = $this->payslip('2026-06-30', $this->brokenFixedTerm($ground), $variables);
             self::assertSame([null, null], [$other->row('1500'), $other->row('1530')]);
         }
+
+        // The compensatory paid leave stays due, whatever the misconduct (L3141-28): (6 300,00 + 840,00) × 10 %, above 8,5 working days
+        // kept (49,58 h, 686,47), and the receipt names it alone.
+        $last = $this->payslip('2026-06-30', $this->brokenFixedTerm(ExitGround::GrossMisconduct), new PayslipVariables(compensatoryLeave: new PaidLeave('49.58', '8.5', '8.5', Money::euros('6300.00'))));
+        $this->assertRow($last, '1320', '7140', '10', '714.00');
+        self::assertSame(['1320 714.00'], array_map(static fn (array $sum): string => ('Indemnité compensatrice de congés payés' === $sum['label'] ? '1320' : $sum['label']).' '.$sum['amount']->toDecimal(), FinalSettlement::of($last, self::demoPlan())->indemnities));
     }
 
     /** The standard plan carries each new base once; the refusal of an indemnity partly subject is gone. */
