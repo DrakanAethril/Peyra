@@ -9,11 +9,15 @@ use App\Command\Dossier\DemoInstallCommand;
 use App\Command\Dossier\PrepareTakeAwaysCommand;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\TakeAway;
+use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Identity\User;
+use App\Entity\Sales\TillReport;
 use App\Enum\Dossier\TakeAwayState;
+use App\Enum\EInvoicing\EReportingKind;
 use App\Enum\Payroll\SocialAnomalyCode;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\TakeAwayRepository;
+use App\Service\Document\VatLine;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
@@ -24,12 +28,19 @@ use App\Service\Dossier\TakeAway\TakeAwayPreparation;
 use App\Service\Dossier\TakeAway\TakeAwayPrinter;
 use App\Service\Dossier\TakeAway\TakeAwayReader;
 use App\Service\Dossier\TakeAway\TakeAwayWorkshop;
+use App\Service\EInvoicing\EReporting\EReportingB2cLine;
+use App\Service\EInvoicing\EReporting\EReportingB2cPaymentLine;
+use App\Service\EInvoicing\EReporting\EReportingContent;
+use App\Service\EInvoicing\EReporting\EReportingInternationalLine;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Money;
+use App\Service\Shared\Portal\PortalFault;
 use App\Tests\Support\SignsIn;
 use App\Tests\Support\SocialFilingFixtures;
 use App\Tests\Support\TakesAway;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use OpenSpout\Reader\XLSX\Reader;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -176,6 +187,76 @@ final class TakeAwayTest extends WebTestCase
         self::assertIsArray($manifest['fichiers']);
         self::assertCount(7, array_keys(array_column($manifest['fichiers'], 'type'), 'dsn', true));
         self::assertStringContainsString('Accusé de dépôt DSN-2026-000002', $files['peyra/donnees.js']);
+    }
+
+    /** The days of the till up to the dossier's date and what the platform accepted (step 15.2); a dossier without any says nothing of them. */
+    public function testTheTillAndTheEReportingAreAmongTheStates(): void
+    {
+        [$client, $id] = $this->mini();
+        $this->askForArchive($client, $id);
+        $this->prepareArchives($client);
+        $without = $this->downloadArchive($client, $id);
+        self::assertSame([], preg_grep('#tickets-z|e-reporting#', array_keys($without)) ?: []);
+        self::assertStringNotContainsString('eporting', $without['LISEZ-MOI.txt']);
+
+        $container = $client->getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $dossier = $entityManager->find(Dossier::class, $id) ?? throw new \LogicException('Installed.');
+        $today = $dossier->getDossierDate();
+        $container->get(DossierContext::class)->within($dossier, static function () use ($entityManager, $dossier, $today): void {
+            $sold = ['B' => [new VatLine('5.5', Money::cents(20_000), Money::cents(1_100))], 'S' => [new VatLine('10', Money::cents(51_234), Money::cents(5_123))]];
+            $entityManager->persist(new TillReport($dossier, 'Z-VEILLE', $today->modify('-1 day'), $sold, Money::cents(1_230), null));
+            $entityManager->persist(new TillReport($dossier, 'Z-A-VENIR', $today->modify('+1 day'), $sold, Money::zero(), null));
+            $transactions = new EReportingContent('123456782', false, [new EReportingB2cLine($today->modify('-1 day'), 'TPS1', '10', Money::cents(51_234), Money::cents(5_123), [['id' => null, 'number' => 'Z-VEILLE']])], [
+                new EReportingInternationalLine(EReportingInternationalLine::PURCHASE, null, 'invoice', 'IT-77', $today, 'Fornitore Esempio', 'IT', null, 'LB', null, null, [new VatLine('20', Money::cents(90_000), Money::cents(18_000))]),
+            ]);
+            $payments = new EReportingContent('123456782', false, [], [], [], [new EReportingB2cPaymentLine($today, '20', Money::cents(50_000), [['id' => null, 'number' => 'FV-1'], ['id' => null, 'number' => 'FV-2']])]);
+            $file = static fn (EReportingKind $kind, string $number, EReportingContent $content, array $faults): EReportingFiling => new EReportingFiling($dossier, $kind, $today->modify('-10 days'), $today, $number, $content, $today, $today->modify('+10 days'), $faults, null);
+            $entityManager->persist($file(EReportingKind::Transactions, 'ER-2026-000001', $transactions, [new PortalFault('REJ_PER', 'Période non échue', 'Essai.')]));
+            $entityManager->persist($file(EReportingKind::Transactions, 'ER-2026-000002', $transactions, []));
+            $entityManager->persist($file(EReportingKind::Payments, 'ER-2026-000003', $payments, []));
+            $entityManager->flush();
+        });
+        $this->askForArchive($client, $id);
+        $this->prepareArchives($client);
+        $files = $this->downloadArchive($client, $id);
+
+        self::assertSame(['etats/e-reporting.xlsx', 'etats/tickets-z.xlsx'], array_values(array_intersect(['etats/e-reporting.xlsx', 'etats/tickets-z.xlsx'], array_diff(array_keys($files), array_keys($without)))));
+        self::assertSame([], array_diff(array_keys($without), array_keys($files)));
+        $day = $today->modify('-1 day')->format('d/m/Y');
+        self::assertSame([
+            [$day, 'Z-VEILLE', 'Livraison de biens', '5.5', '200', '11', ''],
+            [$day, 'Z-VEILLE', 'Prestation de services', '10', '512.34', '51.23', ''],
+            [$day, 'Z-VEILLE', 'Hors chiffre d’affaires', '', '', '', '12.3'],
+        ], self::cells($files['etats/tickets-z.xlsx']), 'Pas le ticket du lendemain.');
+        self::assertSame([
+            ['ER-2026-000002', 'Transactions', 'Ventes à des particuliers', $day, 'Z-VEILLE', '', '', 'TPS1', '10', '512.34', '51.23', ''],
+            ['ER-2026-000002', 'Transactions', 'Achat hors de France', $today->format('d/m/Y'), 'IT-77', 'Fornitore Esempio', 'IT', 'LB', '20', '900', '180', ''],
+            ['ER-2026-000003', 'Paiements', 'Encaissements de particuliers', $today->format('d/m/Y'), 'FV-1, FV-2', '', '', '', '20', '', '', '500'],
+        ], array_map(static fn (array $row): array => [...\array_slice($row, 0, 2), ...\array_slice($row, 6)], self::cells($files['etats/e-reporting.xlsx'])), 'Ni le rejet.');
+        self::assertStringContainsString('E-reporting transmis (tableur)', $files['peyra/donnees.js']);
+        self::assertStringNotContainsString('N’ONT PAS PU', $files['LISEZ-MOI.txt']);
+    }
+
+    /** @return list<list<string>> the rows of a spreadsheet under its header, each cell as text */
+    private static function cells(string $xlsx): array
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'peyra-test-');
+        file_put_contents($path, $xlsx);
+        $reader = new Reader();
+        $reader->open($path);
+        $rows = [];
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $rows[] = array_values(array_map(static fn (mixed $value): string => $value instanceof \DateTimeInterface ? $value->format('d/m/Y') : (\is_scalar($value) ? (string) $value : ''), $row->toArray()));
+            }
+        }
+        $reader->close();
+        unlink($path);
+        $width = \count($rows[0] ?? []);
+
+        return array_map(static fn (array $row): array => array_pad($row, $width, ''), \array_slice($rows, 1));
     }
 
     public function testAStoppedPreparationGoesOnWhereItWas(): void

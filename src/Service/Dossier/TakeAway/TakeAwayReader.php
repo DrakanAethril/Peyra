@@ -71,6 +71,7 @@ final readonly class TakeAwayReader
         private PdfDeferral $deferral,
         private TakeAwayBase $base,
         private TakeAwayTrail $trail,
+        private TakeAwayEReporting $eReporting,
         private DossierFiles $files,
         private ExerciseRepository $exercises,
         private EntryRepository $entries,
@@ -193,6 +194,14 @@ final readonly class TakeAwayReader
         if ($scope->opensAssets()) {
             $this->state($dossier, $plan, 'immobilisations', 'État des immobilisations', 'app_assets_statement_pdf', []);
             $this->state($dossier, $plan, 'immobilisations', 'État des immobilisations', 'app_assets_statement_export', ['format' => 'xlsx']);
+        }
+        if ($scope->opensEReporting()) {
+            // No screen exports them: read here, within what its screens show (step 15.2). Nothing said when there are none.
+            foreach (['tickets-z' => ['Tickets Z de la caisse', $this->eReporting->tills($dossier)], 'e-reporting' => ['E-reporting transmis', $this->eReporting->filings($dossier)]] as $name => [$label, $table]) {
+                if (null !== $table) {
+                    $plan->add($plan->place('etats/', $name, 'xlsx'), $label.' (tableur)', 'etat', TableExport::xlsx($table));
+                }
+            }
         }
     }
 
