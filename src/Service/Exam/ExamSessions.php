@@ -582,6 +582,8 @@ final readonly class ExamSessions
         if (null !== $refusal) {
             return $refusal;
         }
+        // A withdrawal made again after the database gave it up has forgotten who was read before it.
+        $by = $by instanceof User ? $this->entityManager->find(User::class, $by->getId()) ?? throw new \LogicException('The person deleting.') : $by;
         $this->auditTrail->record(AuditAction::ExamDeleted, $by, 'exam', $id, $summary, ['distribution' => $distribution->getId()]);
         $this->entityManager->flush();
 

@@ -36,8 +36,13 @@ use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreRefused;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\PDO\Exception as PdoDriverException;
+use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PreRemoveEventArgs;
+use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\ClockInterface;
@@ -237,6 +242,57 @@ final class DistributionsTest extends KernelTestCase
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM distribution WHERE id = ?', $distribution->getId() ?? 0));
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM audit_event WHERE subject_type = ? AND action = ?', 'distribution', AuditAction::DistributionWithdrawn->value));
         self::assertGreaterThan(0, $this->rows('SELECT COUNT(*) FROM audit_event WHERE dossier_id = ?', $dossierIds[0]), 'La piste d’un dossier retiré reste.');
+    }
+
+    /** Students type while it is withdrawn, and the database may give the withdrawal up halfway (step 15.2): it is made again, or nothing of it is. */
+    public function testAWithdrawalTheDatabaseGivesUpHalfwayIsMadeAgainOrNotAtAll(): void
+    {
+        $distribution = $this->launch(DistributionChoices::first());
+        $this->makeAll($distribution);
+        $ids = array_map(static fn (DistributionCopy $copy): int => (int) $copy->getDossier()?->getId(), $this->copiesOf($distribution));
+        $files = self::getContainer()->get(DossierFiles::class);
+        $kept = array_map($files->keys(...), $ids);
+        self::assertNotSame([], $kept[0]);
+        $withdraw = fn (): ?string => self::getContainer()->get(Distributions::class)->withdraw($this->reloadDistribution($distribution), $distribution->getTitle(), $this->reloadedTeacher());
+
+        // Any other failure, at the third dossier: everything is as it was.
+        $this->failingAt($ids[2], new \RuntimeException('Essai'));
+        try {
+            $withdraw();
+            self::fail('The failure is said.');
+        } catch (\RuntimeException $failure) {
+            self::assertSame('Essai', $failure->getMessage());
+        }
+        $this->entityManager()->clear();
+        self::assertSame(\count($ids), $this->rows('SELECT COUNT(*) FROM distribution_copy c JOIN dossier d ON d.id = c.dossier_id WHERE c.distribution_id = ?', $distribution->getId()));
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM audit_event WHERE action = ?', AuditAction::DistributionWithdrawn->value));
+        self::assertSame($kept, array_map($files->keys(...), $ids));
+
+        // A deadlock's victim: made again, once.
+        $this->failingAt($ids[2], new DeadlockException(PdoDriverException::new(new \PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found')), null));
+        self::assertNull($withdraw());
+        self::assertSame(0, $this->rows('SELECT COUNT(*) FROM dossier WHERE id IN ('.implode(',', $ids).')'));
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM audit_event WHERE action = ?', AuditAction::DistributionWithdrawn->value));
+        self::assertSame([], array_merge(...array_map($files->keys(...), $ids)));
+    }
+
+    /** The database refuses the dossier's deletion, once. */
+    private function failingAt(int $dossier, \Throwable $failure): void
+    {
+        $this->entityManager()->getEventManager()->addEventListener(Events::preRemove, new class($dossier, $failure) {
+            public function __construct(private readonly int $dossier, private ?\Throwable $failure)
+            {
+            }
+
+            public function preRemove(PreRemoveEventArgs $event): void
+            {
+                $removed = $event->getObject();
+                if (null !== ($failure = $this->failure) && $removed instanceof Dossier && $this->dossier === $removed->getId()) {
+                    $this->failure = null;
+                    throw $failure;
+                }
+            }
+        });
     }
 
     public function testTheScheduledCommandMakesWhatARequestLeft(): void
